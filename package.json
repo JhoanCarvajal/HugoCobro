@@ -1,0 +1,45 @@
+{
+  "name": "hugocobro",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~57.0.8",
+    "expo-constants": "~57.0.7",
+    "expo-linking": "~57.0.4",
+    "expo-router": "~57.0.8",
+    "expo-status-bar": "~57.0.1",
+    "firebase": "^12.16.0",
+    "react": "19.2.3",
+    "react-hook-form": "^7.82.0",
+    "react-native": "0.86.0",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "zod": "^4.4.3",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.1",
+    "@react-native/jest-preset": "^0.86.0",
+    "@testing-library/react-native": "^14.0.1",
+    "@types/jest": "^29.5.14",
+    "@types/react": "~19.2.2",
+    "firebase-tools": "^15.24.0",
+    "jest": "^29.7.0",
+    "jest-expo": "^57.0.2",
+    "jsdom": "^20.0.3",
+    "typescript": "~6.0.3",
+    "undici": "^7.28.0"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-hugocobro \"jest --runInBand --forceExit\"",
+    "test:functions": "npm --prefix functions test",
+    "test:functions:emulator": "firebase emulators:exec --only firestore,auth --project demo-hugocobro \"npm --prefix functions test -- --runInBand\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "private": true
+}
