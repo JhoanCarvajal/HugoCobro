@@ -25,6 +25,15 @@ function mov(extra: Record<string, unknown> = {}) {
   };
 }
 
+function resumen(rutaId: string, fechaDia: string) {
+  return {
+    rutaId, fechaDia,
+    cobrado: 0, gastado: 0, ingresado: 0, invertido: 0, retirado: 0, prestado: 0,
+    numAbonos: 0, numGastos: 0, numIngresos: 0, numInversiones: 0, numRetiros: 0, numDesembolsos: 0,
+    saldoInicioDia: 0, saldoFinDia: 0,
+  };
+}
+
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-hugocobro',
@@ -51,6 +60,18 @@ beforeEach(async () => {
       rutaId: 'r1', nombre: 'Ana', apellido: 'Diaz', documento: '1', direccionCasa: '',
       direccionNegocio: '', telefono: '', telefono2: null, observacion: '',
       activo: true, creditosActivos: 0, creadoEn: 1, creadoPor: 'adm1',
+    });
+    await setDoc(doc(fs, `${NEG}/creditos/c1`), {
+      rutaId: 'r1', clienteId: 'cl1', nombreCliente: 'Ana D', montoPrestado: 100000,
+      interesPct: 20, totalAPagar: 120000, numCuotas: 24, valorCuota: 5000,
+      tipoCobro: 'DIARIO', fechaInicio: '2026-07-01', fechaFinEstimada: '2026-07-24',
+      observacion: '', estado: 'ACTIVO', totalAbonado: 80000, saldoPendiente: 40000,
+      refinanciaDeId: null, saldoTransferido: null, dineroAdicional: null,
+      refinanciadoPorId: null, creadoEn: 1, creadoPor: 'adm1',
+    });
+    await setDoc(doc(fs, `${NEG}/rutas/r3`), {
+      nombre: 'Ruta 1', trabajadorId: 'trab1', supervisorId: 'sup1',
+      activa: false, saldoActual: 0, creadoEn: 1, creadoPor: 'adm1',
     });
     await setDoc(doc(fs, `${NEG}/movimientos/m1`), mov());
   });
@@ -98,4 +119,54 @@ it('negocio con suscripción vencida bloquea lectura (pero permite leer el negoc
 it('superadmin lee todo', async () => {
   const sa = env.authenticatedContext('sa', { rol: 'superadmin', negocioId: null }).firestore();
   await assertSucceeds(getDoc(doc(sa, `${NEG}/clientes/cl1`)));
+});
+
+it('resumen cross-ruta bloqueado', async () => {
+  await assertFails(setDoc(
+    doc(trab(), `${NEG}/resumenesDiarios/r2_2026-07-23`), resumen('r1', '2026-07-23'),
+  ));
+  await assertSucceeds(setDoc(
+    doc(trab(), `${NEG}/resumenesDiarios/r1_2026-07-23`), resumen('r1', '2026-07-23'),
+  ));
+});
+
+it('abono no supera saldo', async () => {
+  await assertFails(setDoc(doc(trab(), `${NEG}/movimientos/m6`), mov({ monto: 50000 })));
+});
+
+it('no se falsifica PAGADO', async () => {
+  await assertFails(updateDoc(doc(trab(), `${NEG}/creditos/c1`),
+    { estado: 'PAGADO', saldoPendiente: 0, totalAbonado: 80000 }));
+  await assertSucceeds(updateDoc(doc(trab(), `${NEG}/creditos/c1`),
+    { totalAbonado: 85000, saldoPendiente: 35000, estado: 'ACTIVO' }));
+});
+
+it('ruta inactiva bloquea escrituras', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), `${NEG}/creditos/c3`), {
+      rutaId: 'r3', clienteId: 'cl1', nombreCliente: 'Ana D', montoPrestado: 100000,
+      interesPct: 20, totalAPagar: 120000, numCuotas: 24, valorCuota: 5000,
+      tipoCobro: 'DIARIO', fechaInicio: '2026-07-01', fechaFinEstimada: '2026-07-24',
+      observacion: '', estado: 'ACTIVO', totalAbonado: 0, saldoPendiente: 120000,
+      refinanciaDeId: null, saldoTransferido: null, dineroAdicional: null,
+      refinanciadoPorId: null, creadoEn: 1, creadoPor: 'adm1',
+    });
+  });
+  await assertFails(setDoc(doc(trab(), `${NEG}/movimientos/m7`),
+    mov({ rutaId: 'r3', creditoId: 'c3', monto: 5000 })));
+});
+
+it('trabajador puede actualizar solo saldoActual de su ruta', async () => {
+  await assertSucceeds(updateDoc(doc(trab(), `${NEG}/rutas/r1`), { saldoActual: 999 }));
+  await assertFails(updateDoc(doc(trab(), `${NEG}/rutas/r1`), { nombre: 'Hack' }));
+});
+
+it('fecha debe ser serverTimestamp', async () => {
+  await assertFails(setDoc(doc(trab(), `${NEG}/movimientos/m8`), mov({ fecha: new Date() })));
+});
+
+it('gasto sin descripción bloqueado', async () => {
+  const sup = env.authenticatedContext('sup1', { rol: 'supervisor', negocioId: 'n1' }).firestore();
+  await assertFails(setDoc(doc(sup, `${NEG}/movimientos/m9`),
+    mov({ tipo: 'GASTO', descripcion: '', creditoId: null, clienteId: null, registradoPor: 'sup1' })));
 });
