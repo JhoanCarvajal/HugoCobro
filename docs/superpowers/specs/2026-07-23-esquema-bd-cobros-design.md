@@ -23,6 +23,7 @@ Este documento define el esquema de datos en Firestore, las invariantes contable
 | Cuotas | Sin cronograma individual: abonos libres contra el total; atraso derivado |
 | Mora | No existe cargo por mora; el crédito vencido se refinancia |
 | Cuadre | Cierre formal diario hecho por supervisor/admin (efectivo contado vs esperado) |
+| Suscripción | Cada negocio paga mensualidad por transferencia; el superadmin activa 30 días. Al vencer, el negocio queda bloqueado automáticamente (ni login ni datos) |
 | Montos | Pesos enteros (sin decimales) |
 | Zona horaria | `America/Bogota` por defecto, configurable por negocio |
 
@@ -62,7 +63,8 @@ creadoPor: uid
 
 ```
 nombre: string
-activo: boolean
+activo: boolean                 // interruptor manual del superadmin
+activoHasta: timestamp          // vencimiento de la suscripción; al pasar, el negocio queda bloqueado
 zonaHoraria: string             // 'America/Bogota' por defecto
 permisos: {
   supervisor: { [permiso]: boolean }
@@ -70,6 +72,22 @@ permisos: {
 }
 creadoEn: timestamp
 creadoPor: uid                  // superadmin
+```
+
+### 4.2.1 `negocios/{id}/pagosSuscripcion/{pagoId}`
+
+Historial inmutable de pagos y activaciones (misma filosofía del ledger: nunca se edita ni borra):
+
+```
+monto: number
+medio: 'TRANSFERENCIA'          // único medio por ahora
+referencia: string              // nro. de comprobante/transferencia (opcional)
+diasActivados: number           // 30 por defecto
+activoHastaAnterior: timestamp
+activoHastaNuevo: timestamp
+observacion: string
+registradoPor: uid              // superadmin
+creadoEn: timestamp
 ```
 
 Llaves de la matriz `permisos` (mismas para ambos roles):
@@ -246,7 +264,19 @@ Al vencer el plazo con saldo pendiente (o cuando se pacte), transacción:
 4. Si `dineroAdicional > 0`: movimiento `DESEMBOLSO` normal solo por ese monto (ese sí sale de caja).
 5. `clientes.creditosActivos` neto queda igual (cierra uno, abre otro).
 
-### 7.5 Cuadre diario (Cloud Function `cerrarCuadre`)
+### 7.5 Activar suscripción (Cloud Function `activarNegocio`, solo superadmin)
+
+El dueño del negocio paga por transferencia bancaria (fuera de la app). El superadmin verifica el pago y activa. Transacción:
+1. Crear doc en `pagosSuscripcion` con monto, referencia y el antes/después del vencimiento.
+2. `negocios.activoHasta = max(ahora, activoHasta) + diasActivados` — si paga antes de vencer, los días se suman al vencimiento; si paga vencido, cuentan desde hoy.
+
+**Bloqueo automático al vencer** (sin cron ni tarea programada):
+- Las reglas de seguridad de Firestore exigen, para todo usuario del negocio (admin, supervisor, trabajador), que `negocios.activo == true && request.time < negocios.activoHasta`. Vencida la fecha, toda lectura/escritura se rechaza al instante.
+- En el arranque y el login, la app lee el doc del negocio: si está vencido o inactivo, cierra sesión y muestra: **«Su servicio está suspendido. Comuníquese con los administradores de la plataforma.»**
+- El superadmin queda exento del chequeo (necesita entrar para reactivar).
+- Endurecimiento opcional (fase posterior): blocking function `beforeSignIn` de Firebase Auth para rechazar el login desde el servidor.
+
+### 7.6 Cuadre diario (Cloud Function `cerrarCuadre`)
 
 Lo hace el supervisor o el admin, contrastando el efectivo físico del trabajador con lo que la app dice:
 1. Leer `resumenesDiarios` de la ruta/día → totales y `saldoEsperado`.
@@ -294,8 +324,8 @@ creadoEn: timestamp
 | supervisor | Solo rutas donde `supervisorId == uid` y sus clientes/créditos/movimientos; cuadres |
 | trabajador | Solo rutas donde `trabajadorId == uid`; capacidades según matriz de permisos |
 
-- Reglas de Firestore validan claims (`rol`, `negocioId`) + pertenencia a la ruta + permiso de la matriz.
-- Operaciones que requieren transacciones multi-documento o privilegios van por Cloud Functions: `crearUsuario`, `anularMovimiento`, `refinanciarCredito`, `cerrarCuadre`.
+- Reglas de Firestore validan claims (`rol`, `negocioId`) + pertenencia a la ruta + permiso de la matriz + **suscripción vigente** (`negocios.activo && request.time < negocios.activoHasta`, excepto superadmin).
+- Operaciones que requieren transacciones multi-documento o privilegios van por Cloud Functions: `crearUsuario`, `anularMovimiento`, `refinanciarCredito`, `cerrarCuadre`, `activarNegocio`.
 - Escrituras simples (abono, gasto, ingreso, cliente) pueden hacerse desde el cliente con transacciones del SDK, protegidas por reglas.
 - Persistencia offline de Firestore habilitada: el cobrador registra abonos sin señal y sincronizan al volver la conexión. Nota: los incrementos de agregados usan `FieldValue.increment`, que es seguro con escrituras offline encoladas.
 
@@ -328,3 +358,4 @@ creadoEn: timestamp
 - [x] Resumen diario (§8)
 - [x] Nunca se eliminan movimientos; corrección con movimiento nuevo (§5)
 - [x] Vencimiento y refinanciación (§7.4)
+- [x] Mensualidad por negocio: pago por transferencia, activación de 30 días por el superadmin, bloqueo automático al vencer con mensaje de contacto (§4.2.1, §7.5)
