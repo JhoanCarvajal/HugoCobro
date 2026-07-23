@@ -17,8 +17,9 @@ service cloud.firestore {
       return esSuperadmin() || (esMiembro(negocioId) && vigente(negocioId));
     }
     function esAdmin(negocioId) { return esMiembro(negocioId) && claims().rol == 'admin'; }
+    function adminVigente(negocioId) { return esAdmin(negocioId) && vigente(negocioId); }
     function permiso(negocioId, p) {
-      return esSuperadmin() || esAdmin(negocioId)
+      return esSuperadmin() || adminVigente(negocioId)
         || (esMiembro(negocioId) && negocio(negocioId).permisos[claims().rol][p] == true);
     }
     function ruta(negocioId, rutaId) {
@@ -29,11 +30,11 @@ service cloud.firestore {
       return r.trabajadorId == request.auth.uid || r.supervisorId == request.auth.uid;
     }
     function opera(negocioId, rutaId) {
-      return esSuperadmin() || esAdmin(negocioId)
+      return esSuperadmin() || adminVigente(negocioId)
         || (acceso(negocioId) && enRuta(negocioId, rutaId));
     }
     function operaEscritura(negocioId, rutaId) {
-      return esSuperadmin() || esAdmin(negocioId)
+      return esSuperadmin() || adminVigente(negocioId)
         || (acceso(negocioId) && enRuta(negocioId, rutaId)
             && ruta(negocioId, rutaId).activa == true);
     }
@@ -54,39 +55,41 @@ service cloud.firestore {
 
     match /usuarios/{uid} {
       allow read: if esSuperadmin() || request.auth.uid == uid
-        || (autenticado() && claims().rol == 'admin' && resource.data.negocioId == claims().negocioId);
+        || (autenticado() && claims().rol == 'admin' && resource.data.negocioId == claims().negocioId
+            && vigente(resource.data.negocioId));
       allow write: if false; // solo Cloud Functions (Admin SDK)
     }
 
     match /negocios/{negocioId} {
       // lectura del doc del negocio SIN exigir vigencia: la app necesita mostrar "suspendido"
       allow read: if esSuperadmin() || esMiembro(negocioId);
-      allow update: if esAdmin(negocioId) && vigente(negocioId)
+      allow update: if adminVigente(negocioId)
         && request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['nombre', 'zonaHoraria', 'permisos']);
       allow create, delete: if false; // solo superadmin vía script/CF
 
       match /rutas/{rutaId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId)
+        allow read: if esSuperadmin() || adminVigente(negocioId)
           || (acceso(negocioId)
               && (resource.data.trabajadorId == request.auth.uid
                   || resource.data.supervisorId == request.auth.uid));
-        allow create: if esSuperadmin() || (esAdmin(negocioId) && vigente(negocioId));
-        allow update: if esSuperadmin() || (esAdmin(negocioId) && vigente(negocioId))
+        allow create: if esSuperadmin() || adminVigente(negocioId);
+        allow update: if esSuperadmin() || adminVigente(negocioId)
           || (operaEscritura(negocioId, rutaId)
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saldoActual']));
         allow delete: if false;
       }
 
       match /clientes/{clienteId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId)
+        allow read: if esSuperadmin() || adminVigente(negocioId)
           || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
         allow create: if permiso(negocioId, 'crearClientes')
           && operaEscritura(negocioId, request.resource.data.rutaId);
-        allow update: if esSuperadmin() || (esAdmin(negocioId) && vigente(negocioId))
+        allow update: if esSuperadmin() || adminVigente(negocioId)
           || (operaEscritura(negocioId, resource.data.rutaId) && (
             (permiso(negocioId, 'editarClientes')
-              && request.resource.data.rutaId == resource.data.rutaId)
+              && request.resource.data.rutaId == resource.data.rutaId
+              && request.resource.data.creditosActivos == resource.data.creditosActivos)
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['creditosActivos'])
               && request.resource.data.creditosActivos >= 0
               && (request.resource.data.creditosActivos == resource.data.creditosActivos + 1
@@ -96,7 +99,7 @@ service cloud.firestore {
       }
 
       match /creditos/{creditoId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId)
+        allow read: if esSuperadmin() || adminVigente(negocioId)
           || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
         allow create: if permiso(negocioId, 'crearCreditos')
           && operaEscritura(negocioId, request.resource.data.rutaId)
@@ -124,7 +127,7 @@ service cloud.firestore {
       }
 
       match /movimientos/{movId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId)
+        allow read: if esSuperadmin() || adminVigente(negocioId)
           || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
         allow create: if operaEscritura(negocioId, request.resource.data.rutaId)
           && permisoMovimiento(negocioId, request.resource.data.tipo)
@@ -150,7 +153,7 @@ service cloud.firestore {
       }
 
       match /resumenesDiarios/{resumenId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId)
+        allow read: if esSuperadmin() || adminVigente(negocioId)
           || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId)
               && permiso(negocioId, 'verResumenDiario'));
         allow create, update: if operaEscritura(negocioId, request.resource.data.rutaId)
@@ -159,13 +162,13 @@ service cloud.firestore {
       }
 
       match /cuadres/{cuadreId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId)
+        allow read: if esSuperadmin() || adminVigente(negocioId)
           || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
         allow write: if false; // solo Cloud Function cerrarCuadre
       }
 
       match /pagosSuscripcion/{pagoId} {
-        allow read: if esSuperadmin() || esAdmin(negocioId);
+        allow read: if esSuperadmin() || adminVigente(negocioId);
         allow write: if false; // solo Cloud Function activarNegocio
       }
     }

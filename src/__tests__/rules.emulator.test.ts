@@ -170,3 +170,23 @@ it('gasto sin descripción bloqueado', async () => {
   await assertFails(setDoc(doc(sup, `${NEG}/movimientos/m9`),
     mov({ tipo: 'GASTO', descripcion: '', creditoId: null, clienteId: null, registradoPor: 'sup1' })));
 });
+
+it('editarClientes no permite falsificar el contador', async () => {
+  await assertFails(updateDoc(doc(trab(), `${NEG}/clientes/cl1`),
+    { nombre: 'Ana María', creditosActivos: 99 }));
+  await assertSucceeds(updateDoc(doc(trab(), `${NEG}/clientes/cl1`),
+    { nombre: 'Ana María' }));
+  await assertSucceeds(updateDoc(doc(trab(), `${NEG}/clientes/cl1`),
+    { creditosActivos: 1 }));
+});
+
+it('admin bloqueado al vencer la suscripción', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    updateDoc(doc(ctx.firestore(), NEG), { activoHasta: new Date(Date.now() - 1000) }));
+  await assertFails(getDoc(doc(admin1(), `${NEG}/clientes/cl1`)));
+  await assertFails(setDoc(doc(admin1(), `${NEG}/rutas/r2`), {
+    nombre: 'Ruta 2', trabajadorId: 'trab2', supervisorId: 'sup1',
+    activa: true, saldoActual: 0, creadoEn: 1, creadoPor: 'adm1',
+  }));
+  await assertSucceeds(getDoc(doc(admin1(), NEG)));
+});
