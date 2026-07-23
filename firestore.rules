@@ -1,6 +1,127 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} { allow read, write: if true; }
+
+    function autenticado() { return request.auth != null; }
+    function claims() { return request.auth.token; }
+    function esSuperadmin() { return autenticado() && claims().rol == 'superadmin'; }
+    function esMiembro(negocioId) { return autenticado() && claims().negocioId == negocioId; }
+    function negocio(negocioId) {
+      return get(/databases/$(database)/documents/negocios/$(negocioId)).data;
+    }
+    function vigente(negocioId) {
+      let n = negocio(negocioId);
+      return n.activo == true && request.time < n.activoHasta;
+    }
+    function acceso(negocioId) {
+      return esSuperadmin() || (esMiembro(negocioId) && vigente(negocioId));
+    }
+    function esAdmin(negocioId) { return esMiembro(negocioId) && claims().rol == 'admin'; }
+    function permiso(negocioId, p) {
+      return esSuperadmin() || esAdmin(negocioId)
+        || (esMiembro(negocioId) && negocio(negocioId).permisos[claims().rol][p] == true);
+    }
+    function ruta(negocioId, rutaId) {
+      return get(/databases/$(database)/documents/negocios/$(negocioId)/rutas/$(rutaId)).data;
+    }
+    function enRuta(negocioId, rutaId) {
+      let r = ruta(negocioId, rutaId);
+      return r.trabajadorId == request.auth.uid || r.supervisorId == request.auth.uid;
+    }
+    function opera(negocioId, rutaId) {
+      return esSuperadmin() || esAdmin(negocioId)
+        || (acceso(negocioId) && enRuta(negocioId, rutaId));
+    }
+    function permisoMovimiento(negocioId, tipo) {
+      return tipo == 'ABONO'
+        || (tipo == 'GASTO' && permiso(negocioId, 'registrarGastos'))
+        || (tipo == 'INGRESO' && permiso(negocioId, 'registrarIngresos'))
+        || (tipo == 'INVERSION' && permiso(negocioId, 'registrarInversiones'))
+        || (tipo == 'RETIRO' && permiso(negocioId, 'registrarRetiros'))
+        || (tipo == 'DESEMBOLSO' && permiso(negocioId, 'crearCreditos'));
+    }
+
+    match /usuarios/{uid} {
+      allow read: if esSuperadmin() || request.auth.uid == uid
+        || (autenticado() && claims().rol == 'admin' && resource.data.negocioId == claims().negocioId);
+      allow write: if false; // solo Cloud Functions (Admin SDK)
+    }
+
+    match /negocios/{negocioId} {
+      // lectura del doc del negocio SIN exigir vigencia: la app necesita mostrar "suspendido"
+      allow read: if esSuperadmin() || esMiembro(negocioId);
+      allow update: if esAdmin(negocioId) && vigente(negocioId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['nombre', 'zonaHoraria', 'permisos']);
+      allow create, delete: if false; // solo superadmin vía script/CF
+
+      match /rutas/{rutaId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId)
+          || (acceso(negocioId)
+              && (resource.data.trabajadorId == request.auth.uid
+                  || resource.data.supervisorId == request.auth.uid));
+        allow create, update: if esSuperadmin() || (esAdmin(negocioId) && vigente(negocioId));
+        allow delete: if false;
+      }
+
+      match /clientes/{clienteId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId)
+          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
+        allow create: if permiso(negocioId, 'crearClientes')
+          && opera(negocioId, request.resource.data.rutaId);
+        allow update: if opera(negocioId, resource.data.rutaId)
+          && (permiso(negocioId, 'editarClientes')
+              || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['creditosActivos']));
+        allow delete: if false;
+      }
+
+      match /creditos/{creditoId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId)
+          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
+        allow create: if permiso(negocioId, 'crearCreditos')
+          && opera(negocioId, request.resource.data.rutaId)
+          && request.resource.data.estado == 'ACTIVO'
+          && request.resource.data.montoPrestado > 0
+          && request.resource.data.totalAbonado == 0
+          && request.resource.data.saldoPendiente == request.resource.data.totalAPagar;
+        // abonos desde el cliente: solo tocan agregados y estado
+        allow update: if opera(negocioId, resource.data.rutaId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['totalAbonado', 'saldoPendiente', 'estado', 'observacion']);
+        allow delete: if false;
+      }
+
+      match /movimientos/{movId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId)
+          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
+        allow create: if opera(negocioId, request.resource.data.rutaId)
+          && permisoMovimiento(negocioId, request.resource.data.tipo)
+          && request.resource.data.monto is int && request.resource.data.monto > 0
+          && request.resource.data.estado == 'VIGENTE'
+          && request.resource.data.afectaCaja == true
+          && request.resource.data.registradoPor == request.auth.uid
+          && request.resource.data.tipo in ['INVERSION', 'RETIRO', 'INGRESO', 'GASTO', 'DESEMBOLSO', 'ABONO'];
+        allow update, delete: if false; // inmutables; ANULACION solo vía Cloud Function
+      }
+
+      match /resumenesDiarios/{resumenId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId)
+          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId)
+              && permiso(negocioId, 'verResumenDiario'));
+        allow create, update: if opera(negocioId, request.resource.data.rutaId);
+        allow delete: if false;
+      }
+
+      match /cuadres/{cuadreId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId)
+          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
+        allow write: if false; // solo Cloud Function cerrarCuadre
+      }
+
+      match /pagosSuscripcion/{pagoId} {
+        allow read: if esSuperadmin() || esAdmin(negocioId);
+        allow write: if false; // solo Cloud Function activarNegocio
+      }
+    }
   }
 }
