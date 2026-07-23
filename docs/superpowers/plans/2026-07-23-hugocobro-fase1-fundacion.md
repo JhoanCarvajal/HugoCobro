@@ -1097,7 +1097,7 @@ it('refinancia: interés nuevo sobre saldo + dinero adicional', () => {
   const r = calcularRefinanciacion(40000, {
     interesPct: 20, numCuotas: 12, tipoCobro: 'DIARIO', fechaInicio: '2026-08-01', dineroAdicional: 60000,
   });
-  expect(r).toEqual({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 5000, fechaFinEstimada: '2026-08-12' });
+  expect(r).toEqual({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 10000, fechaFinEstimada: '2026-08-12' });
 });
 
 it('refinancia sin dinero adicional', () => {
