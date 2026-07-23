@@ -47,6 +47,16 @@ play-service-account.json
 functions/lib/
 functions/node_modules/
 
+# firebase emulators
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
+database-debug.log
+*-debug.log
+
 # proyecto
 .superpowers/
 .design-sync/
