@@ -1629,7 +1629,7 @@ it('refinanciarCredito: viejo REFINANCIADO, nuevo con saldo+adicional, caja solo
   expect(viejo.estado).toBe('REFINANCIADO');
   expect(viejo.refinanciadoPorId).toBe(creditoNuevoId);
   const nuevo = (await db.doc(`${NEG}/creditos/${creditoNuevoId}`).get()).data()!;
-  expect(nuevo).toMatchObject({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 5000,
+  expect(nuevo).toMatchObject({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 10000,
     saldoTransferido: 40000, dineroAdicional: 60000, refinanciaDeId: 'c1', estado: 'ACTIVO',
     totalAbonado: 0, saldoPendiente: 120000 });
   expect((await db.doc(`${NEG}/rutas/r1`).get()).data()!.saldoActual).toBe(40000); // 100000 - 60000
