@@ -3,6 +3,9 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import type { Caller } from './tipos';
 import { crearUsuarioImpl } from './handlers/usuarios';
 import { activarNegocioImpl } from './handlers/suscripcion';
+import { anularMovimientoImpl } from './handlers/movimientos';
+import { refinanciarCreditoImpl } from './handlers/creditos';
+import { cerrarCuadreImpl } from './handlers/cuadres';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -28,3 +31,9 @@ export const crearUsuario = onCall((req) =>
   ejecutar(() => crearUsuarioImpl({ db, auth }, req.data, caller(req))));
 export const activarNegocio = onCall((req) =>
   ejecutar(() => activarNegocioImpl({ db }, req.data, caller(req))));
+export const anularMovimiento = onCall((req) =>
+  ejecutar(() => anularMovimientoImpl({ db }, req.data, caller(req))));
+export const refinanciarCredito = onCall((req) =>
+  ejecutar(() => refinanciarCreditoImpl({ db }, req.data, caller(req))));
+export const cerrarCuadre = onCall((req) =>
+  ejecutar(() => cerrarCuadreImpl({ db }, req.data, caller(req))));
