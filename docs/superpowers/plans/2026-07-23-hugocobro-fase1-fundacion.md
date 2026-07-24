@@ -610,6 +610,8 @@ EXPO_PUBLIC_USAR_EMULADORES=false
     { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "creadoEn", "order": "DESCENDING" } ] },
     { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "creadoEn", "order": "DESCENDING" } ] },
+    { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "clienteId", "order": "ASCENDING" }, { "fieldPath": "estado", "order": "ASCENDING" } ] },
     { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "activo", "order": "ASCENDING" }, { "fieldPath": "nombre", "order": "ASCENDING" } ] },
