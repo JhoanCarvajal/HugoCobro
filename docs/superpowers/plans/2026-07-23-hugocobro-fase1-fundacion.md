@@ -1955,7 +1955,7 @@ beforeEach(async () => {
   });
 });
 
-const dbDe = (uid: string, claims: object) =>
+const dbDe = (uid: string, claims: Record<string, unknown>) =>
   env.authenticatedContext(uid, claims).firestore() as never;
 
 it('carga usuario + negocio vigente → no suspendido', async () => {
