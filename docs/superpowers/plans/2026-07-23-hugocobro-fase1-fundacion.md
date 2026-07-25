@@ -610,11 +610,15 @@ EXPO_PUBLIC_USAR_EMULADORES=false
     { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "creadoEn", "order": "DESCENDING" } ] },
     { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "creadoEn", "order": "DESCENDING" } ] },
+    { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "clienteId", "order": "ASCENDING" }, { "fieldPath": "estado", "order": "ASCENDING" } ] },
     { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "activo", "order": "ASCENDING" }, { "fieldPath": "nombre", "order": "ASCENDING" } ] },
     { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "creditosActivos", "order": "ASCENDING" } ] },
+    { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "nombre", "order": "ASCENDING" } ] },
     { "collectionGroup": "cuadres", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "fechaDia", "order": "DESCENDING" }, { "fieldPath": "version", "order": "DESCENDING" } ] }
   ],
@@ -1097,7 +1101,7 @@ it('refinancia: interés nuevo sobre saldo + dinero adicional', () => {
   const r = calcularRefinanciacion(40000, {
     interesPct: 20, numCuotas: 12, tipoCobro: 'DIARIO', fechaInicio: '2026-08-01', dineroAdicional: 60000,
   });
-  expect(r).toEqual({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 5000, fechaFinEstimada: '2026-08-12' });
+  expect(r).toEqual({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 10000, fechaFinEstimada: '2026-08-12' });
 });
 
 it('refinancia sin dinero adicional', () => {
@@ -1629,7 +1633,7 @@ it('refinanciarCredito: viejo REFINANCIADO, nuevo con saldo+adicional, caja solo
   expect(viejo.estado).toBe('REFINANCIADO');
   expect(viejo.refinanciadoPorId).toBe(creditoNuevoId);
   const nuevo = (await db.doc(`${NEG}/creditos/${creditoNuevoId}`).get()).data()!;
-  expect(nuevo).toMatchObject({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 5000,
+  expect(nuevo).toMatchObject({ montoPrestado: 100000, totalAPagar: 120000, valorCuota: 10000,
     saldoTransferido: 40000, dineroAdicional: 60000, refinanciaDeId: 'c1', estado: 'ACTIVO',
     totalAbonado: 0, saldoPendiente: 120000 });
   expect((await db.doc(`${NEG}/rutas/r1`).get()).data()!.saldoActual).toBe(40000); // 100000 - 60000
@@ -1955,7 +1959,7 @@ beforeEach(async () => {
   });
 });
 
-const dbDe = (uid: string, claims: object) =>
+const dbDe = (uid: string, claims: Record<string, unknown>) =>
   env.authenticatedContext(uid, claims).firestore() as never;
 
 it('carga usuario + negocio vigente → no suspendido', async () => {

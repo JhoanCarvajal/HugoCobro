@@ -1,0 +1,23 @@
+{
+  "indexes": [
+    { "collectionGroup": "movimientos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "fechaDia", "order": "ASCENDING" }, { "fieldPath": "fecha", "order": "DESCENDING" } ] },
+    { "collectionGroup": "movimientos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "creditoId", "order": "ASCENDING" }, { "fieldPath": "fecha", "order": "DESCENDING" } ] },
+    { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "creadoEn", "order": "DESCENDING" } ] },
+    { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "creadoEn", "order": "DESCENDING" } ] },
+    { "collectionGroup": "creditos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clienteId", "order": "ASCENDING" }, { "fieldPath": "estado", "order": "ASCENDING" } ] },
+    { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "activo", "order": "ASCENDING" }, { "fieldPath": "nombre", "order": "ASCENDING" } ] },
+    { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "creditosActivos", "order": "ASCENDING" } ] },
+    { "collectionGroup": "clientes", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "nombre", "order": "ASCENDING" } ] },
+    { "collectionGroup": "cuadres", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "fechaDia", "order": "DESCENDING" }, { "fieldPath": "version", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
