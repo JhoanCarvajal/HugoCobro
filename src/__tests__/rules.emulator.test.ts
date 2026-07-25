@@ -130,6 +130,11 @@ it('resumen cross-ruta bloqueado', async () => {
   ));
 });
 
+it('operador lee el resumen de su ruta aunque no exista aún; el de otra ruta no', async () => {
+  await assertSucceeds(getDoc(doc(trab(), `${NEG}/resumenesDiarios/r1_2099-01-01`)));
+  await assertFails(getDoc(doc(trab(), `${NEG}/resumenesDiarios/r2_2099-01-01`)));
+});
+
 it('abono no supera saldo', async () => {
   await assertFails(setDoc(doc(trab(), `${NEG}/movimientos/m6`), mov({ monto: 50000 })));
 });

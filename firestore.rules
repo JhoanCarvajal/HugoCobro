@@ -154,8 +154,7 @@ service cloud.firestore {
 
       match /resumenesDiarios/{resumenId} {
         allow read: if esSuperadmin() || adminVigente(negocioId)
-          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId)
-              && permiso(negocioId, 'verResumenDiario'));
+          || (acceso(negocioId) && enRuta(negocioId, resumenId.split('_')[0]));
         allow create, update: if operaEscritura(negocioId, request.resource.data.rutaId)
           && resumenId == request.resource.data.rutaId + '_' + request.resource.data.fechaDia;
         allow delete: if false;

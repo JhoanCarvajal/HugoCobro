@@ -1,4 +1,4 @@
-import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { efectosAnulacion } from '../logic/anulacion';
 import type { Caller } from '../tipos';
 
@@ -46,10 +46,10 @@ export async function anularMovimientoImpl(
 
     tx.set(anulacionRef, {
       tipo: 'ANULACION', rutaId: m.rutaId, monto: m.monto, afectaCaja: false,
-      fecha: Date.now(), fechaDia: m.fechaDia, descripcion: `Anula ${m.tipo}`,
+      fecha: Timestamp.now(), fechaDia: m.fechaDia, descripcion: `Anula ${m.tipo}`,
       creditoId: m.creditoId ?? null, clienteId: m.clienteId ?? null, creditoNuevoId: null,
       registradoPor: caller.uid, estado: 'VIGENTE',
-      anulaMovimientoId: data.movimientoId, motivoAnulacion: data.motivo, creadoEn: Date.now(),
+      anulaMovimientoId: data.movimientoId, motivoAnulacion: data.motivo, creadoEn: Timestamp.now(),
     });
     tx.update(movRef, { estado: 'ANULADO' });
     tx.update(rutaRef, { saldoActual: ruta.data()!.saldoActual + efectos.deltaSaldo });
@@ -60,6 +60,9 @@ export async function anularMovimientoImpl(
     });
     if (efectos.credito && credito?.exists) {
       const c = credito.data()!;
+      if (credito.data()!.estado === 'REFINANCIADO') {
+        throw new Error('No se puede anular un abono de un crédito refinanciado');
+      }
       const totalAbonado = c.totalAbonado + efectos.credito.deltaAbonado;
       const saldoPendiente = c.totalAPagar - totalAbonado;
       tx.update(credito.ref, {

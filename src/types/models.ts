@@ -104,7 +104,7 @@ export interface Movimiento {
   rutaId: string;
   monto: number; // siempre positivo
   afectaCaja: boolean;
-  fecha: number; // epoch ms
+  fecha: number; // Timestamp en Firestore (serverTimestamp/Timestamp.now); convertir con .toMillis() al leer
   fechaDia: string; // 'YYYY-MM-DD'
   descripcion: string;
   creditoId: string | null;
@@ -114,7 +114,7 @@ export interface Movimiento {
   estado: EstadoMovimiento;
   anulaMovimientoId: string | null;
   motivoAnulacion: string | null;
-  creadoEn: number;
+  creadoEn: number; // Timestamp en Firestore (serverTimestamp/Timestamp.now); convertir con .toMillis() al leer
 }
 
 export interface ResumenDiario {

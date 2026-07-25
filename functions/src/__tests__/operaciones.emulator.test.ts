@@ -87,3 +87,10 @@ it('cerrarCuadre: foto de totales, diferencia y versionado', async () => {
   expect(c2.version).toBe(2); expect(c2.esVigente).toBe(true);
   expect(c2).toMatchObject({ cobrado: 5000, saldoEsperado: 100000, diferencia: 0 });
 });
+
+it('no se puede anular un ABONO de un crédito REFINANCIADO', async () => {
+  await refinanciarCreditoImpl({ db }, { negocioId: 'nop', creditoId: 'c1', interesPct: 20,
+    numCuotas: 12, tipoCobro: 'DIARIO', fechaInicio: '2026-08-01', dineroAdicional: 0 }, ADMIN);
+  await expect(anularMovimientoImpl({ db },
+    { negocioId: 'nop', movimientoId: 'ab1', motivo: 'x' }, ADMIN)).rejects.toThrow(/refinanciado/i);
+});

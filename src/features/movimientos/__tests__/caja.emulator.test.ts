@@ -23,7 +23,7 @@ beforeEach(async () => {
     const fs = ctx.firestore();
     await setDoc(doc(fs, 'negocios/n1'), { nombre: 'N1', activo: true,
       activoHasta: new Date(Date.now() + 86400000), zonaHoraria: 'America/Bogota',
-      permisos: { supervisor: {}, trabajador: {} }, creadoEn: 1, creadoPor: 'sa' });
+      permisos: { supervisor: {}, trabajador: { registrarGastos: true } }, creadoEn: 1, creadoPor: 'sa' });
     await setDoc(doc(fs, 'negocios/n1/rutas/r1'), { nombre: 'R1', trabajadorId: 't1',
       supervisorId: 's1', activa: true, saldoActual: 0, creadoEn: 1, creadoPor: 'adm1' });
     await setDoc(doc(fs, 'negocios/n1/clientes/cl1'), { rutaId: 'r1', nombre: 'Ana', apellido: 'D',
@@ -66,4 +66,26 @@ it('no presta más de lo que hay en caja; no abona más del saldo; abono exacto 
   const [pagado] = await listarCreditosPorRuta(db(), 'n1', 'r1', 'PAGADO');
   expect(pagado.saldoPendiente).toBe(0);
   expect((await getDoc(doc(db(), 'negocios/n1/clientes/cl1'))).data()!.creditosActivos).toBe(0);
+});
+
+it('CRÍTICO: un trabajador registra el primer movimiento del día y abona (no-admin end-to-end)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const fs = ctx.firestore();
+    await setDoc(doc(fs, 'negocios/n1/rutas/r1'), { nombre: 'R1', trabajadorId: 't1',
+      supervisorId: 's1', activa: true, saldoActual: 50000, creadoEn: 1, creadoPor: 'adm1' });
+    await setDoc(doc(fs, 'negocios/n1/creditos/c1'), { rutaId: 'r1', clienteId: 'cl1',
+      nombreCliente: 'Ana D', montoPrestado: 100000, interesPct: 20, totalAPagar: 120000,
+      numCuotas: 24, valorCuota: 5000, tipoCobro: 'DIARIO', fechaInicio: '2026-07-01',
+      fechaFinEstimada: '2026-07-24', observacion: '', estado: 'ACTIVO', totalAbonado: 80000,
+      saldoPendiente: 40000, refinanciaDeId: null, saldoTransferido: null, dineroAdicional: null,
+      refinanciadoPorId: null, creadoEn: 1, creadoPor: 'adm1' });
+  });
+  const trabDb = env.authenticatedContext('t1', { rol: 'trabajador', negocioId: 'n1' }).firestore() as never;
+  const movId = await registrarMovimientoCaja(trabDb, { negocioId: 'n1', rutaId: 'r1',
+    tipo: 'GASTO', monto: 1000, descripcion: 'gasolina', uid: 't1', zonaHoraria: 'America/Bogota' });
+  expect(movId).toBeTruthy();
+  await abonarCredito(trabDb, { negocioId: 'n1', creditoId: 'c1', monto: 5000, uid: 't1', zonaHoraria: 'America/Bogota' });
+  const resumen = (await getDoc(doc(db(), `negocios/n1/resumenesDiarios/r1_${HOY}`))).data()!;
+  expect(resumen.gastado).toBe(1000);
+  expect(resumen.cobrado).toBe(5000);
 });

@@ -1,4 +1,4 @@
-import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { calcularRefinanciacion } from '../logic/calculos';
 import type { Caller, TipoCobro } from '../tipos';
 import { puedeOperar } from './movimientos';
@@ -48,10 +48,10 @@ export async function refinanciarCreditoImpl(
     tx.update(viejoRef, { estado: 'REFINANCIADO', refinanciadoPorId: nuevoRef.id });
     tx.set(movRef, {
       tipo: 'REFINANCIACION', rutaId: c.rutaId, monto: c.saldoPendiente, afectaCaja: false,
-      fecha: Date.now(), fechaDia, descripcion: 'Refinanciación',
+      fecha: Timestamp.now(), fechaDia, descripcion: 'Refinanciación',
       creditoId: data.creditoId, clienteId: c.clienteId, creditoNuevoId: nuevoRef.id,
       registradoPor: caller.uid, estado: 'VIGENTE',
-      anulaMovimientoId: null, motivoAnulacion: null, creadoEn: Date.now(),
+      anulaMovimientoId: null, motivoAnulacion: null, creadoEn: Timestamp.now(),
     });
     if (data.dineroAdicional > 0) {
       const saldoAntes: number = ruta.data()!.saldoActual;
@@ -59,10 +59,10 @@ export async function refinanciarCreditoImpl(
       const desembolsoRef = db.collection(`negocios/${data.negocioId}/movimientos`).doc();
       tx.set(desembolsoRef, {
         tipo: 'DESEMBOLSO', rutaId: c.rutaId, monto: data.dineroAdicional, afectaCaja: true,
-        fecha: Date.now(), fechaDia, descripcion: 'Adicional refinanciación',
+        fecha: Timestamp.now(), fechaDia, descripcion: 'Adicional refinanciación',
         creditoId: nuevoRef.id, clienteId: c.clienteId, creditoNuevoId: null,
         registradoPor: caller.uid, estado: 'VIGENTE',
-        anulaMovimientoId: null, motivoAnulacion: null, creadoEn: Date.now(),
+        anulaMovimientoId: null, motivoAnulacion: null, creadoEn: Timestamp.now(),
       });
       tx.update(rutaRef, { saldoActual: saldoDespues });
       if (resumen.exists) {
