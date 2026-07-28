@@ -24,7 +24,7 @@ function movimiento(extra: Record<string, unknown>) {
 }
 
 beforeEach(async () => {
-  await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-hugocobro/databases/(default)/documents',
+  await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-hugocobro/databases/(default)/documents',
     { method: 'DELETE' });
   await db.doc(NEG).set({ nombre: 'T', activo: true,
     activoHasta: admin.firestore.Timestamp.fromMillis(Date.now() + 30 * 86400000),

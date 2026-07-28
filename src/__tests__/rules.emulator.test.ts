@@ -37,7 +37,7 @@ function resumen(rutaId: string, fechaDia: string) {
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-hugocobro',
-    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 },
   });
 });
 afterAll(() => env.cleanup());
