@@ -12,7 +12,11 @@ export default {
     },
     android: {
       package: 'com.hugocobro.app',
-      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
+      // Firebase nativo (google-services.json) solo si se inyecta por env (p. ej. en EAS).
+      // La app usa el SDK JS de Firebase, así que no lo requiere para correr.
+      ...(process.env.GOOGLE_SERVICES_JSON
+        ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+        : {}),
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',
         foregroundImage: './assets/android-icon-foreground.png',
