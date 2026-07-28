@@ -22,6 +22,7 @@
 - IDs de resumen `${rutaId}_${fechaDia}`. Proyecto de emulador `demo-hugocobro`. Los tests `*.emulator.test.ts` corren solo bajo `test:emulator`/`test:functions:emulator`/`test:triggers`.
 - **Las suites existentes siguen verdes en toda tarea**: base actual 35 emulador app / 16 functions / 9 unit / typecheck / build.
 - TDD; mínimo un commit por tarea; Conventional Commits en español.
+- **API async de Testing Library v14 (React 19)**: `render`, `rerender`, `renderHook` y `fireEvent.*` devuelven promesas — se usan SIEMPRE con `await` (y el `it` correspondiente es `async`). Los bloques de test de este plan escritos en estilo síncrono se transcriben aplicando esa transformación mecánica (adjudicada el 2026-07-27 tras el bloqueo de la Task 1) y la transformación se declara en el reporte de la tarea.
 
 ## File Structure
 
@@ -147,7 +148,8 @@ export function Button(p: {
   const inactivo = p.deshabilitado || p.cargando;
   return (
     <Pressable
-      onPress={inactivo ? undefined : p.onPress}
+      onPress={p.onPress}
+      disabled={inactivo}
       style={[s.base, { backgroundColor: inactivo ? theme.colors.deshabilitado : FONDOS[variante] },
         variante === 'secundario' && s.secundario]}
     >

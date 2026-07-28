@@ -15,3 +15,8 @@ Object.assign(globalThis, { fetch, Headers, Request, Response, FormData });
 const { JSDOM } = require('jsdom');
 const jsdom = new JSDOM('', { url: 'http://localhost' });
 (globalThis as any).XMLHttpRequest = jsdom.window.XMLHttpRequest;
+
+jest.mock('@react-native-community/netinfo', () => ({
+  addEventListener: jest.fn(() => jest.fn()),
+  fetch: jest.fn(() => Promise.resolve({ isConnected: true, isInternetReachable: true })),
+}));

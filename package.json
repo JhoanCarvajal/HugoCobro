@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "12.0.1",
     "expo": "~57.0.8",
     "expo-constants": "~57.0.7",
     "expo-linking": "~57.0.4",
@@ -40,7 +41,8 @@
     "test:watch": "jest --watch",
     "test:emulator": "sh -c 'firebase emulators:exec --only firestore,auth --project demo-hugocobro \"jest --runInBand --forceExit $*\"' --",
     "test:functions": "npm --prefix functions test",
-    "test:functions:emulator": "firebase emulators:exec --only firestore,auth --project demo-hugocobro \"npm --prefix functions test -- --runInBand\"",
+    "test:functions:emulator": "SKIP_TRIGGER_TESTS=1 firebase emulators:exec --only firestore,auth --project demo-hugocobro \"npm --prefix functions test -- --runInBand\"",
+    "test:triggers": "npm --prefix functions run build && firebase emulators:exec --only firestore,auth,functions --project demo-hugocobro \"npm --prefix functions test -- --runInBand --testPathPattern=triggers\"",
     "typecheck": "tsc --noEmit"
   },
   "private": true

@@ -115,6 +115,7 @@ export interface Movimiento {
   anulaMovimientoId: string | null;
   motivoAnulacion: string | null;
   creadoEn: number; // Timestamp en Firestore (serverTimestamp/Timestamp.now); convertir con .toMillis() al leer
+  capturadoEn: number; // epoch ms del dispositivo al capturar (offline)
 }
 
 export interface ResumenDiario {

@@ -2,6 +2,8 @@
 
 Origen: revisión final de la rama `fase1-fundacion` (2026-07-24). Ningún ítem bloquea el merge; todos fueron dictaminados DOCUMENTAR-FASE-2.
 
+> **Nota:** Varios ítems de este documento fueron RESUELTOS por la Fase 2A (ver la sección final «Estado tras Fase 2A»): el abono offline (rediseño con escrituras encolables + trigger + verificación), la validación Zod antes de servicios, la carrera de `useAuth`, el gate de `verResumenDiario` en la UI, y el tope de la última cuota. Lo que la Fase 2A dejó pendiente para la 2B está en esa misma sección.
+
 ## Decisiones de diseño a resolver ANTES de construir la pantalla de cobro
 
 - **Abono offline (spec §9 vs §6):** los servicios usan `runTransaction` (consistencia fuerte de agregados), que NO funciona sin conexión. El spec prometía cobrar sin señal (escrituras encoladas + `increment`). Resolver en el diseño de Fase 2: o se acepta requerir conexión para cobrar, o se rediseña el camino del abono con escrituras encolables (increments ciegos + reconciliación), sabiendo que `saldoInicioDia`/`saldoFinDia` y las validaciones de reglas (`fecha == request.time`, get() del crédito) dependen del modo online.
@@ -27,3 +29,32 @@ Origen: revisión final de la rama `fase1-fundacion` (2026-07-24). Ningún ítem
 - `beforeSignIn` blocking function (spec §7.5, endurecimiento opcional del bloqueo por suscripción) sigue pendiente.
 - Mantenimiento: `babel-preset-expo` fijado aparte del SDK; `--legacy-peer-deps` activo; revisar al subir Expo.
 - Pantalla de suspendido (mensaje «Su servicio está suspendido. Comuníquese con los administradores de la plataforma») — el dato `suspendido` ya lo entrega `cargarPerfil`.
+
+---
+
+# Estado tras la Fase 2A (revisión final de la rama `fase2a-app-campo`, 2026-07-28)
+
+La Fase 2A construyó la app de campo (login, navegación por rol, cobro offline con verificación de entrega, clientes/créditos, caja, resumen y cuadre) sobre la fundación. Revisión de rama completa + dos olas de fixes. Rama lista para merge.
+
+## Resuelto en Fase 2A
+
+- **Cobro offline con integridad** (§3 del spec 2A): escrituras encolables (`writeBatch`+`increment`), trigger `onMovimientoCreado` (PAGADO, saldos del día, alertas), y verificación de entrega. La garantía «nada se pierde en silencio» se entrega vía el rechazo de `batch.commit()` (señal FALLIDO, independiente del rol) + regla de lectura que resuelve docs inexistentes.
+- Validación Zod antes de crear/editar cliente y crédito.
+- `verResumenDiario` aplicado como gate de UI.
+- Tope de abono corregido (sin doble resta; el snapshot ya refleja lo encolado).
+- Higiene de sesión en dispositivo compartido: `useRutaStore` se resetea en logout/cambio de uid; `useSincronizacion` verifica solo los pendientes del uid actual, con try/catch por ítem.
+- Validación gasto/retiro ≤ saldo de caja al capturar (§3.1).
+- Feedback de fallo para INVERSIÓN/RETIRO (`.catch→Alert`).
+- Emulador de Firestore movido a 8085 (conflicto recurrente con BlueStacks en 8080).
+
+## Diferido a Fase 2B (triado DOCUMENTAR)
+
+- **Administración** (alcance explícito de 2B): CRUD de rutas/usuarios y editor de matriz de permisos; refinanciar y anular desde la app; UI de alertas del admin; historiales (cuadres pasados, pagos de suscripción); interfaz de superadmin (hoy por `scripts/superadmin.mjs`).
+- **Caché offline persistente**: el SDK web de Firebase en RN no persiste la caché de Firestore entre reinicios; tras un OS-kill offline, las listas salen vacías hasta reconectar (la integridad se preserva: los pendientes se detectan como FALLIDO al reconectar). Migrar a `@react-native-firebase` si se requiere offline persistente real.
+- Deduplicación de alertas del trigger (id determinista `${movId}_${tipo}`) — hacer al construir la UI de alertas.
+- Estado «🔄 Sincronizando…» del banner de conexión (hoy: offline / fallido / silencio).
+- Token `theme.colors.textoInverso` para reemplazar los `'#fff'` sueltos (Button/Badge/BannerConexion) — parte del pulido visual.
+- `capturadoEn` presente en la interfaz `Movimiento` pero no escrito por el camino transaccional (DESEMBOLSO/REFINANCIACIÓN/ANULACIÓN) — sin impacto (nadie lo lee); alinear si se consume.
+- Divergencia §7.6 conocida: `cerrarCuadre` toma `saldoEsperado` de `ruta.saldoActual` (correcto para el día en curso; un re-cuadre de día pasado con movimientos posteriores daría diferencia falsa).
+- Smoke-test manual del guard en cold-start con sesión persistida (recomendación de la revisión de Task 7).
+- Pulido visual con mockups (diferido por diseño desde el spec 2A).
