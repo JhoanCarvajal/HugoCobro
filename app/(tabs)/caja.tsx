@@ -1,5 +1,118 @@
-import { Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { BannerConexion } from '../../src/components/BannerConexion';
+import { ModalMovimiento } from '../../src/components/ModalMovimiento';
+import { Badge } from '../../src/components/ui/Badge';
+import { Button } from '../../src/components/ui/Button';
+import { Card } from '../../src/components/ui/Card';
+import { Money } from '../../src/components/ui/Money';
+import { tienePermiso } from '../../src/features/auth/permisos';
+import { useConectividad } from '../../src/features/conexion/useConectividad';
+import { encolarMovimientoCaja } from '../../src/features/movimientos/movimientosService';
+import { useMovimientosDia } from '../../src/features/movimientos/useMovimientosDia';
+import { useRutas } from '../../src/features/rutas/useRutas';
+import { db } from '../../src/lib/firebase';
+import { usePendientesStore } from '../../src/stores/pendientesStore';
+import { useRutaStore } from '../../src/stores/rutaStore';
+import { useSessionStore } from '../../src/stores/sessionStore';
+import { formatearMoneda } from '../../src/utils/dinero';
+import { hoyISO } from '../../src/utils/fecha';
+import { theme } from '../../src/theme';
 
-export default function Placeholder() {
-  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><Text>En construcción</Text></View>;
+type TipoCaja = 'GASTO' | 'INGRESO' | 'INVERSION' | 'RETIRO';
+const TITULOS: Record<TipoCaja, string> = {
+  GASTO: 'Registrar gasto', INGRESO: 'Registrar ingreso',
+  INVERSION: 'Registrar inversión', RETIRO: 'Registrar retiro',
+};
+
+export default function Caja() {
+  const router = useRouter();
+  const usuario = useSessionStore((s) => s.usuario);
+  const negocio = useSessionStore((s) => s.negocio);
+  const rutaSel = useRutaStore((s) => s.ruta);
+  const { rutas } = useRutas();
+  const ruta = rutas.find((r) => r.id === rutaSel?.id) ?? rutaSel; // saldo en vivo
+  const conectado = useConectividad();
+  const [modal, setModal] = useState<TipoCaja | null>(null);
+  const hoy = hoyISO(negocio?.zonaHoraria);
+  const { movimientos } = useMovimientosDia(ruta?.id ?? null, hoy);
+  const pendientes = usePendientesStore((s) => s.pendientes);
+
+  if (!ruta || !usuario || !negocio) return <View style={s.caja} />;
+  const fallidos = pendientes.filter((p) => p.estado === 'FALLIDO' && p.rutaId === ruta.id);
+  const enCola = pendientes.filter((p) => p.estado === 'PENDIENTE' && p.rutaId === ruta.id);
+  const puedeVerSaldo = tienePermiso(usuario, negocio, 'verSaldoCaja');
+
+  function registrar(tipo: TipoCaja, monto: number, descripcion: string) {
+    const { movId } = encolarMovimientoCaja(db, { negocioId: usuario!.negocioId!, rutaId: ruta!.id,
+      tipo, monto, descripcion, uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria });
+    if (tipo === 'GASTO' || tipo === 'INGRESO') {
+      usePendientesStore.getState().agregar({ movId, tipo, monto, etiqueta: `${TITULOS[tipo]}: ${descripcion}`,
+        negocioId: usuario!.negocioId!, rutaId: ruta!.id, creditoId: null, capturadoEn: Date.now() });
+    }
+    setModal(null);
+  }
+
+  function reintentar(movIdViejo: string) {
+    const p = pendientes.find((x) => x.movId === movIdViejo);
+    if (!p) return;
+    if (p.tipo === 'ABONO') { router.push(`/credito/${p.creditoId}`); return; }
+    usePendientesStore.getState().retirar(movIdViejo);
+    registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
+  }
+
+  return (
+    <View style={s.caja}>
+      <BannerConexion />
+      {puedeVerSaldo && (
+        <Card style={{ margin: theme.spacing(3) }}>
+          <Text style={s.detalle}>Saldo de la caja — {ruta.nombre}</Text>
+          <Money valor={ruta.saldoActual} grande />
+        </Card>
+      )}
+      <View style={s.botones}>
+        <Button titulo="− Gasto" variante="peligro" onPress={() => setModal('GASTO')} />
+        <Button titulo="+ Ingreso" onPress={() => setModal('INGRESO')} />
+        {tienePermiso(usuario, negocio, 'registrarInversiones') && (
+          <Button titulo="+ Inversión" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('INVERSION')} />)}
+        {tienePermiso(usuario, negocio, 'registrarRetiros') && (
+          <Button titulo="− Retiro" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('RETIRO')} />)}
+      </View>
+      {fallidos.map((f) => (
+        <Card key={f.movId} style={s.fallido}>
+          <Text style={s.fallidoTexto}>⚠️ {f.etiqueta} — {formatearMoneda(f.monto)} NO se sincronizó</Text>
+          <Button titulo={f.tipo === 'ABONO' ? 'Ir al crédito' : 'Reintentar'} onPress={() => reintentar(f.movId)} />
+        </Card>
+      ))}
+      <Text style={s.subtitulo}>Movimientos de hoy</Text>
+      <FlatList data={movimientos} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: theme.spacing(3) }}
+        ListHeaderComponent={enCola.length ? <Text style={s.pendiente}>🕓 {enCola.length} por sincronizar</Text> : null}
+        renderItem={({ item }) => (
+          <View style={s.fila}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.nombre}>{item.tipo}{item.descripcion ? ` · ${item.descripcion}` : ''}</Text>
+              {item.estado === 'ANULADO' && <Badge texto="ANULADO" tono="neutro" />}
+            </View>
+            <Money valor={item.monto} />
+          </View>
+        )}
+        ListEmptyComponent={<Text style={[s.detalle, { textAlign: 'center' }]}>Sin movimientos hoy</Text>} />
+      <ModalMovimiento visible={modal !== null} titulo={modal ? TITULOS[modal] : ''}
+        onRegistrar={(m, d) => modal && registrar(modal, m, d)} onCerrar={() => setModal(null)} />
+    </View>
+  );
 }
+
+const s = StyleSheet.create({
+  caja: { flex: 1, backgroundColor: theme.colors.fondo },
+  detalle: { fontSize: theme.fontSize.sm, color: theme.colors.textoSuave },
+  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing(2), paddingHorizontal: theme.spacing(3) },
+  subtitulo: { fontSize: theme.fontSize.md, fontWeight: '700', margin: theme.spacing(3), color: theme.colors.texto },
+  fila: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.tarjeta,
+    padding: theme.spacing(3), borderRadius: theme.radius.sm, marginBottom: theme.spacing(1) },
+  nombre: { fontSize: theme.fontSize.sm, fontWeight: '600', color: theme.colors.texto },
+  pendiente: { color: theme.colors.alerta, marginBottom: theme.spacing(2), fontWeight: '600' },
+  fallido: { marginHorizontal: theme.spacing(3), marginTop: theme.spacing(2), borderColor: theme.colors.peligro },
+  fallidoTexto: { color: theme.colors.peligro, fontWeight: '600', marginBottom: theme.spacing(2) },
+});
