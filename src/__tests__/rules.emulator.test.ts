@@ -99,6 +99,12 @@ it('NADIE borra ni edita movimientos (ni el admin)', async () => {
   await assertFails(deleteDoc(doc(trab(), `${NEG}/movimientos/m1`)));
 });
 
+it('movimiento inexistente resuelve como no-existente (no permission-denied); ruta ajena existente sigue denegada', async () => {
+  await assertSucceeds(getDoc(doc(trab(), `${NEG}/movimientos/no-existe`)));
+  const otro = env.authenticatedContext('otro', { rol: 'trabajador', negocioId: 'n1' }).firestore();
+  await assertFails(getDoc(doc(otro, `${NEG}/movimientos/m1`)));
+});
+
 it('usuario de otro negocio no lee nada de n1', async () => {
   await assertFails(getDoc(doc(ajeno(), `${NEG}/clientes/cl1`)));
   await assertFails(getDoc(doc(ajeno(), NEG)));

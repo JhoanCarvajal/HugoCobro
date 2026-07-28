@@ -35,7 +35,7 @@ export default function DetalleCredito() {
   const tope = credito.saldoPendiente;
 
   function cobrar(monto: number) {
-    const { movId } = encolarAbono(db, {
+    const { movId, confirmado } = encolarAbono(db, {
       negocioId: usuario!.negocioId!, credito: credito!, monto,
       uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
     });
@@ -44,6 +44,9 @@ export default function DetalleCredito() {
       negocioId: usuario!.negocioId!, rutaId: credito!.rutaId, creditoId: credito!.id,
       capturadoEn: Date.now(),
     });
+    confirmado
+      .then(() => usePendientesStore.getState().retirar(movId))
+      .catch(() => usePendientesStore.getState().marcarFallido(movId));
     setModal(false);
   }
 

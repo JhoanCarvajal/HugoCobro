@@ -125,7 +125,7 @@ service cloud.firestore {
 
       match /movimientos/{movId} {
         allow read: if esSuperadmin() || adminVigente(negocioId)
-          || (acceso(negocioId) && enRuta(negocioId, resource.data.rutaId));
+          || (acceso(negocioId) && (resource == null || enRuta(negocioId, resource.data.rutaId)));
         allow create: if operaEscritura(negocioId, request.resource.data.rutaId)
           && permisoMovimiento(negocioId, request.resource.data.tipo)
           && request.resource.data.monto is int && request.resource.data.monto > 0

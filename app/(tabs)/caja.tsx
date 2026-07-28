@@ -55,6 +55,9 @@ export default function Caja() {
       usePendientesStore.getState().agregar({ movId, uid: usuario!.uid, tipo, monto,
         etiqueta: `${TITULOS[tipo]}: ${descripcion}`,
         negocioId: usuario!.negocioId!, rutaId: ruta!.id, creditoId: null, capturadoEn: Date.now() });
+      confirmado
+        .then(() => usePendientesStore.getState().retirar(movId))
+        .catch(() => usePendientesStore.getState().marcarFallido(movId));
     } else {
       // INVERSION/RETIRO no entran a pendientesStore (sin red de verificación): feedback directo si falla.
       void confirmado.catch(() => Alert.alert('No se registró', 'El movimiento no se guardó, intenta de nuevo'));
