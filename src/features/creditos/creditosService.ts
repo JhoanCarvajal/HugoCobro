@@ -47,42 +47,6 @@ export async function crearCredito(db: Firestore, p: {
   return creditoRef.id;
 }
 
-export async function abonarCredito(db: Firestore, p: {
-  negocioId: string; creditoId: string; monto: number; uid: string; zonaHoraria: string;
-}): Promise<void> {
-  if (!Number.isInteger(p.monto) || p.monto <= 0) throw new Error('El abono debe ser un entero positivo');
-  const fechaDia = hoyISO(p.zonaHoraria);
-  const creditoRef = doc(db, 'negocios', p.negocioId, 'creditos', p.creditoId);
-  const movRef = doc(collection(db, 'negocios', p.negocioId, 'movimientos'));
-
-  await runTransaction(db, async (tx) => {
-    const creditoSnap = await tx.get(creditoRef);
-    if (!creditoSnap.exists()) throw new Error('El crédito no existe');
-    const c = creditoSnap.data() as Credito;
-    if (c.estado !== 'ACTIVO') throw new Error('El crédito no está activo');
-    if (p.monto > c.saldoPendiente) throw new Error('El abono supera el saldo pendiente');
-    const rutaRef = doc(db, 'negocios', p.negocioId, 'rutas', c.rutaId);
-    const resumenRef = doc(db, 'negocios', p.negocioId, 'resumenesDiarios', `${c.rutaId}_${fechaDia}`);
-    const [rutaSnap, resumenSnap] = [await tx.get(rutaRef), await tx.get(resumenRef)];
-    const saldoAntes: number = rutaSnap.data()!.saldoActual;
-
-    escribirMovimientoEnTx(tx, {
-      movRef, rutaRef, resumenRef, resumenSnap, rutaId: c.rutaId, fechaDia,
-      tipo: 'ABONO', monto: p.monto, descripcion: 'Abono de cuota',
-      saldoAntes, uid: p.uid, creditoId: p.creditoId, clienteId: c.clienteId,
-    });
-    const totalAbonado = c.totalAbonado + p.monto;
-    const saldoPendiente = c.totalAPagar - totalAbonado;
-    tx.update(creditoRef, {
-      totalAbonado, saldoPendiente, estado: saldoPendiente === 0 ? 'PAGADO' : 'ACTIVO',
-    });
-    if (saldoPendiente === 0) {
-      tx.update(doc(db, 'negocios', p.negocioId, 'clientes', c.clienteId),
-        { creditosActivos: increment(-1) });
-    }
-  });
-}
-
 export async function listarCreditosPorRuta(
   db: Firestore, negocioId: string, rutaId: string, estado?: EstadoCredito,
 ): Promise<Credito[]> {
