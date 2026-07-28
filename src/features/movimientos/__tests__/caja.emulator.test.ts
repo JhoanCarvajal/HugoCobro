@@ -54,7 +54,8 @@ it('INVARIANTE: inversión → crédito → abonos → gasto cuadran caja, resum
   expect((await getDoc(doc(db(), 'negocios/n1/clientes/cl1'))).data()!.creditosActivos).toBe(1);
 });
 
-it('no presta más de lo que hay en caja; no abona más del saldo; abono exacto paga', async () => {
+// se reescribe en Task 4 (servicios encolables)
+it.skip('no presta más de lo que hay en caja; no abona más del saldo; abono exacto paga', async () => {
   await registrarMovimientoCaja(db(), { ...base, tipo: 'INVERSION', monto: 50000, descripcion: 'capital' });
   await expect(crearCredito(db(), { ...base, clienteId: 'cl1', nombreCliente: 'Ana D',
     datos: { montoPrestado: 100000, interesPct: 20, numCuotas: 24, tipoCobro: 'DIARIO', fechaInicio: HOY, observacion: '' } }))

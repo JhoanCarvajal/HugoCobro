@@ -143,7 +143,9 @@ it('no se falsifica PAGADO', async () => {
   await assertFails(updateDoc(doc(trab(), `${NEG}/creditos/c1`),
     { estado: 'PAGADO', saldoPendiente: 0, totalAbonado: 80000 }));
   await assertSucceeds(updateDoc(doc(trab(), `${NEG}/creditos/c1`),
-    { totalAbonado: 85000, saldoPendiente: 35000, estado: 'ACTIVO' }));
+    { totalAbonado: 85000, saldoPendiente: 35000 }));
+  await assertFails(updateDoc(doc(trab(), `${NEG}/creditos/c1`),
+    { totalAbonado: 120000, saldoPendiente: 0, estado: 'PAGADO' }));
 });
 
 it('ruta inactiva bloquea escrituras', async () => {
@@ -194,4 +196,13 @@ it('admin bloqueado al vencer la suscripción', async () => {
     activa: true, saldoActual: 0, creadoEn: 1, creadoPor: 'adm1',
   }));
   await assertSucceeds(getDoc(doc(admin1(), NEG)));
+});
+
+it('alertas: solo el admin lee; nadie escribe desde el cliente', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    setDoc(doc(ctx.firestore(), `${NEG}/alertas/a1`), { tipo: 'SOBREPAGO', movimientoId: 'm1',
+      creditoId: 'c1', detalle: '', creadoEn: 1, resuelta: false }));
+  await assertSucceeds(getDoc(doc(admin1(), `${NEG}/alertas/a1`)));
+  await assertFails(getDoc(doc(trab(), `${NEG}/alertas/a1`)));
+  await assertFails(setDoc(doc(admin1(), `${NEG}/alertas/a2`), { tipo: 'X' }));
 });

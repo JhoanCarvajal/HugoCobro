@@ -112,15 +112,12 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['observacion'])
           || (
             request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['totalAbonado', 'saldoPendiente', 'estado'])
+              .hasOnly(['totalAbonado', 'saldoPendiente'])
             && resource.data.estado == 'ACTIVO'
             && request.resource.data.totalAbonado > resource.data.totalAbonado
             && request.resource.data.totalAbonado <= resource.data.totalAPagar
             && request.resource.data.saldoPendiente
                == resource.data.totalAPagar - request.resource.data.totalAbonado
-            && (request.resource.data.saldoPendiente == 0
-                ? request.resource.data.estado == 'PAGADO'
-                : request.resource.data.estado == 'ACTIVO')
           )
         );
         allow delete: if false;
@@ -169,6 +166,11 @@ service cloud.firestore {
       match /pagosSuscripcion/{pagoId} {
         allow read: if esSuperadmin() || adminVigente(negocioId);
         allow write: if false; // solo Cloud Function activarNegocio
+      }
+
+      match /alertas/{alertaId} {
+        allow read: if esSuperadmin() || adminVigente(negocioId);
+        allow write: if false; // solo Cloud Functions
       }
     }
   }
