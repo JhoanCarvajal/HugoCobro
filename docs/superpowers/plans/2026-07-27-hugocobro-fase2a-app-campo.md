@@ -148,7 +148,8 @@ export function Button(p: {
   const inactivo = p.deshabilitado || p.cargando;
   return (
     <Pressable
-      onPress={inactivo ? undefined : p.onPress}
+      onPress={p.onPress}
+      disabled={inactivo}
       style={[s.base, { backgroundColor: inactivo ? theme.colors.deshabilitado : FONDOS[variante] },
         variante === 'secundario' && s.secundario]}
     >
