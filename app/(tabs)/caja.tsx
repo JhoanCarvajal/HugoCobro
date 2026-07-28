@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { BannerConexion } from '../../src/components/BannerConexion';
 import { ModalMovimiento } from '../../src/components/ModalMovimiento';
 import { Badge } from '../../src/components/ui/Badge';
@@ -45,11 +45,19 @@ export default function Caja() {
   const puedeVerSaldo = tienePermiso(usuario, negocio, 'verSaldoCaja');
 
   function registrar(tipo: TipoCaja, monto: number, descripcion: string) {
-    const { movId } = encolarMovimientoCaja(db, { negocioId: usuario!.negocioId!, rutaId: ruta!.id,
+    if ((tipo === 'GASTO' || tipo === 'RETIRO') && monto > ruta!.saldoActual) {
+      Alert.alert('Saldo insuficiente', 'El monto supera el saldo de la caja');
+      return;
+    }
+    const { movId, confirmado } = encolarMovimientoCaja(db, { negocioId: usuario!.negocioId!, rutaId: ruta!.id,
       tipo, monto, descripcion, uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria });
     if (tipo === 'GASTO' || tipo === 'INGRESO') {
-      usePendientesStore.getState().agregar({ movId, tipo, monto, etiqueta: `${TITULOS[tipo]}: ${descripcion}`,
+      usePendientesStore.getState().agregar({ movId, uid: usuario!.uid, tipo, monto,
+        etiqueta: `${TITULOS[tipo]}: ${descripcion}`,
         negocioId: usuario!.negocioId!, rutaId: ruta!.id, creditoId: null, capturadoEn: Date.now() });
+    } else {
+      // INVERSION/RETIRO no entran a pendientesStore (sin red de verificación): feedback directo si falla.
+      void confirmado.catch(() => Alert.alert('No se registró', 'El movimiento no se guardó, intenta de nuevo'));
     }
     setModal(null);
   }
@@ -57,7 +65,11 @@ export default function Caja() {
   function reintentar(movIdViejo: string) {
     const p = pendientes.find((x) => x.movId === movIdViejo);
     if (!p) return;
-    if (p.tipo === 'ABONO') { router.push(`/credito/${p.creditoId}`); return; }
+    if (p.tipo === 'ABONO') {
+      usePendientesStore.getState().retirar(movIdViejo); // se re-captura en el detalle; un abono nuevo crea su propio pendiente
+      router.push(`/credito/${p.creditoId}`);
+      return;
+    }
     usePendientesStore.getState().retirar(movIdViejo);
     registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
   }

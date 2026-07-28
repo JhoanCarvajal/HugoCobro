@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export interface Pendiente {
-  movId: string; tipo: 'ABONO' | 'GASTO' | 'INGRESO'; monto: number; etiqueta: string;
+  movId: string; uid: string; tipo: 'ABONO' | 'GASTO' | 'INGRESO'; monto: number; etiqueta: string;
   negocioId: string; rutaId: string; creditoId: string | null; capturadoEn: number;
   estado: 'PENDIENTE' | 'FALLIDO';
 }

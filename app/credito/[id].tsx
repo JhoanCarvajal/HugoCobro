@@ -24,7 +24,6 @@ export default function DetalleCredito() {
   const [abonos, setAbonos] = useState<Movimiento[]>([]);
   const [modal, setModal] = useState(false);
   const pendientes = usePendientesStore((s) => s.pendientes);
-  const montoPendiente = usePendientesStore((s) => s.montoPendienteDeCredito);
 
   useEffect(() => {
     if (!usuario?.negocioId || !id) return;
@@ -32,7 +31,8 @@ export default function DetalleCredito() {
   }, [usuario?.negocioId, id, pendientes.length]);
 
   if (!credito || !usuario?.negocioId || !negocio) return null;
-  const tope = credito.saldoPendiente - montoPendiente(credito.id);
+  // saldoPendiente ya refleja los abonos encolados vía latency compensation
+  const tope = credito.saldoPendiente;
 
   function cobrar(monto: number) {
     const { movId } = encolarAbono(db, {
@@ -40,7 +40,7 @@ export default function DetalleCredito() {
       uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
     });
     usePendientesStore.getState().agregar({
-      movId, tipo: 'ABONO', monto, etiqueta: `Abono ${credito!.nombreCliente}`,
+      movId, uid: usuario!.uid, tipo: 'ABONO', monto, etiqueta: `Abono ${credito!.nombreCliente}`,
       negocioId: usuario!.negocioId!, rutaId: credito!.rutaId, creditoId: credito!.id,
       capturadoEn: Date.now(),
     });

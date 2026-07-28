@@ -1,7 +1,7 @@
 import { usePendientesStore } from '../pendientesStore';
 
 const p = (movId: string, monto = 5000, creditoId: string | null = 'c1') => ({
-  movId, tipo: 'ABONO' as const, monto, etiqueta: 'Abono Ana', negocioId: 'n1',
+  movId, uid: 'u1', tipo: 'ABONO' as const, monto, etiqueta: 'Abono Ana', negocioId: 'n1',
   rutaId: 'r1', creditoId, capturadoEn: 1,
 });
 

@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDocs, increment, orderBy, query, runTransaction, serverTimestamp, where, writeBatch,
+  collection, doc, getDocs, increment, orderBy, query, serverTimestamp, where, writeBatch,
   type DocumentReference, type DocumentSnapshot, type Firestore, type Transaction,
 } from 'firebase/firestore';
 import { hoyISO } from '../../utils/fecha';
