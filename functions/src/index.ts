@@ -1,11 +1,13 @@
 import * as admin from 'firebase-admin';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import type { Caller } from './tipos';
 import { crearUsuarioImpl } from './handlers/usuarios';
 import { activarNegocioImpl } from './handlers/suscripcion';
 import { anularMovimientoImpl } from './handlers/movimientos';
 import { refinanciarCreditoImpl } from './handlers/creditos';
 import { cerrarCuadreImpl } from './handlers/cuadres';
+import { procesarMovimientoImpl, type MovimientoTrigger } from './handlers/derivados';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -37,3 +39,13 @@ export const refinanciarCredito = onCall((req) =>
   ejecutar(() => refinanciarCreditoImpl({ db }, req.data, caller(req))));
 export const cerrarCuadre = onCall((req) =>
   ejecutar(() => cerrarCuadreImpl({ db }, req.data, caller(req))));
+
+export const onMovimientoCreado = onDocumentCreated(
+  'negocios/{negocioId}/movimientos/{movId}',
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const mov = { id: snap.id, ...snap.data() } as MovimientoTrigger;
+    await procesarMovimientoImpl(db, event.params.negocioId, mov);
+  },
+);
