@@ -240,3 +240,18 @@ it('admin edita permisos del negocio; trabajador no', async () => {
     permisos: { supervisor: {}, trabajador: {} },
   }));
 });
+
+it('alertas: admin marca resuelta; no otro campo; no-admin no', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    setDoc(doc(ctx.firestore(), `${NEG}/alertas/al1`), {
+      tipo: 'SOBREPAGO', movimientoId: 'm1', creditoId: 'c1', detalle: '',
+      creadoEn: 1, resuelta: false,
+    }));
+  // admin marca resuelta
+  await assertSucceeds(updateDoc(doc(admin1(), `${NEG}/alertas/al1`), { resuelta: true }));
+  // admin NO puede cambiar otro campo
+  await assertFails(updateDoc(doc(admin1(), `${NEG}/alertas/al1`), { detalle: 'hackeado' }));
+  await assertFails(updateDoc(doc(admin1(), `${NEG}/alertas/al1`), { resuelta: false, tipo: 'X' }));
+  // trabajador no puede
+  await assertFails(updateDoc(doc(trab(), `${NEG}/alertas/al1`), { resuelta: true }));
+});
