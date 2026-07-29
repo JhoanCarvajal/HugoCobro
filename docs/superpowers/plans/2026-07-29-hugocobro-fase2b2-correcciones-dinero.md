@@ -399,7 +399,7 @@ const credito = { saldoPendiente: 40000, nombreCliente: 'Ana' } as never;
 it('previsualiza el nuevo crédito y refinancia con saldo + adicional', async () => {
   const onRefinanciar = jest.fn();
   const { getByText, getByTestId } = await render(
-    <FormRefinanciar credito={credito} conectado guardando={false} onRefinanciar={onRefinanciar} />);
+    <FormRefinanciar credito={credito} conectado guardando={false} onRefinanciar={onRefinanciar} onCancelar={() => {}} />);
   await fireEvent.changeText(getByTestId('interes'), '20');
   await fireEvent.changeText(getByTestId('cuotas'), '12');
   await fireEvent.changeText(getByTestId('money-input'), '60000'); // dinero adicional
@@ -412,7 +412,7 @@ it('previsualiza el nuevo crédito y refinancia con saldo + adicional', async ()
 
 it('sin conexión no permite refinanciar', async () => {
   const { getByText } = await render(
-    <FormRefinanciar credito={credito} conectado={false} guardando={false} onRefinanciar={jest.fn()} />);
+    <FormRefinanciar credito={credito} conectado={false} guardando={false} onRefinanciar={jest.fn()} onCancelar={() => {}} />);
   expect(getByText('Necesitas conexión')).toBeTruthy();
 });
 ```
@@ -442,6 +442,7 @@ export function FormRefinanciar(p: {
   onRefinanciar: (datos: { interesPct: number; numCuotas: number;
     tipoCobro: 'DIARIO' | 'CADA_DOS_DIAS' | 'SEMANAL'; fechaInicio: string;
     dineroAdicional: number; observacion: string }) => void;
+  onCancelar: () => void;
 }) {
   const [interes, setInteres] = useState('20');
   const [cuotas, setCuotas] = useState('24');
@@ -482,6 +483,7 @@ export function FormRefinanciar(p: {
       {!!error && <Text style={s.error}>{error}</Text>}
       {!p.conectado && <Text style={s.aviso}>Necesitas conexión</Text>}
       <Button titulo="Refinanciar" onPress={refinanciar} cargando={p.guardando} deshabilitado={!p.conectado} />
+      <Button titulo="Cancelar" variante="secundario" onPress={p.onCancelar} />
     </ScrollView>
   );
 }
@@ -542,7 +544,7 @@ Si `refinanciando`, renderizar el formulario en vez del detalle (al inicio del `
 ```tsx
   if (refinanciando && credito) {
     return <FormRefinanciar credito={credito} conectado={conectado} guardando={guardandoRef}
-      onRefinanciar={(d) => { void hacerRefinanciar(d); }} />;
+      onRefinanciar={(d) => { void hacerRefinanciar(d); }} onCancelar={() => setRefinanciando(false)} />;
   }
 ```
 

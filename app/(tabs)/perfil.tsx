@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
+import { useAlertas } from '../../src/features/alertas/useAlertas';
 import { logout } from '../../src/features/auth/authService';
 import { useSessionStore } from '../../src/stores/sessionStore';
 import { theme } from '../../src/theme';
@@ -14,6 +16,7 @@ export default function Perfil() {
   const usuario = useSessionStore((s) => s.usuario);
   const negocio = useSessionStore((s) => s.negocio);
   const router = useRouter();
+  const { pendientes } = useAlertas();
   if (!usuario) return null;
   return (
     <View style={s.caja}>
@@ -26,11 +29,15 @@ export default function Perfil() {
         <Card>
           <Text style={s.seccion}>Administración</Text>
           {[
-            ['Rutas', '/admin/rutas'], ['Usuarios', '/admin/usuarios'], ['Permisos', '/admin/permisos'],
-          ].map(([texto, ruta]) => (
-            <Pressable key={ruta} style={s.item} onPress={() => router.push(ruta)}>
+            ['Rutas', '/admin/rutas', 0], ['Usuarios', '/admin/usuarios', 0],
+            ['Permisos', '/admin/permisos', 0], ['Alertas', '/admin/alertas', pendientes],
+          ].map(([texto, ruta, n]) => (
+            <Pressable key={ruta as string} style={s.item} onPress={() => router.push(ruta as string)}>
               <Text style={s.itemTexto}>{texto}</Text>
-              <Text style={s.chevron}>›</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {(n as number) > 0 && <Badge texto={String(n)} tono="peligro" />}
+                <Text style={s.chevron}>›</Text>
+              </View>
             </Pressable>
           ))}
         </Card>

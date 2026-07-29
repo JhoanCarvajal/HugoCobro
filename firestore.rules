@@ -170,7 +170,10 @@ service cloud.firestore {
 
       match /alertas/{alertaId} {
         allow read: if esSuperadmin() || adminVigente(negocioId);
-        allow write: if false; // solo Cloud Functions
+        allow update: if adminVigente(negocioId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resuelta'])
+          && request.resource.data.resuelta == true;
+        allow create, delete: if false; // create solo Cloud Functions
       }
     }
   }
