@@ -94,3 +94,23 @@ it('no se puede anular un ABONO de un crédito REFINANCIADO', async () => {
   await expect(anularMovimientoImpl({ db },
     { negocioId: 'nop', movimientoId: 'ab1', motivo: 'x' }, ADMIN)).rejects.toThrow(/refinanciado/i);
 });
+
+// ÚLTIMO test del bloque: vence el negocio DESPUÉS de sembrar, para no afectar los tests previos
+// (que dependen de que 'nop' esté vigente).
+it('operar en negocio VENCIDO es rechazado por vigencia (admin, supervisor, trabajador)', async () => {
+  await db.doc(NEG).update({ activoHasta: admin.firestore.Timestamp.fromMillis(Date.now() - 86400000) });
+  const SUPERVISOR = { uid: 's1', rol: 'supervisor' as const, negocioId: 'nop' };
+  const TRABAJADOR = { uid: 't1', rol: 'trabajador' as const, negocioId: 'nop' };
+  await expect(anularMovimientoImpl({ db },
+    { negocioId: 'nop', movimientoId: 'ab1', motivo: 'x' }, ADMIN)).rejects.toThrow(/vencida/i);
+  await expect(anularMovimientoImpl({ db },
+    { negocioId: 'nop', movimientoId: 'ab1', motivo: 'x' }, SUPERVISOR)).rejects.toThrow(/vencida/i);
+  await expect(anularMovimientoImpl({ db },
+    { negocioId: 'nop', movimientoId: 'ab1', motivo: 'x' }, TRABAJADOR)).rejects.toThrow(/vencida/i);
+  await expect(refinanciarCreditoImpl({ db }, { negocioId: 'nop', creditoId: 'c1', interesPct: 20,
+    numCuotas: 12, tipoCobro: 'DIARIO', fechaInicio: '2026-08-01', dineroAdicional: 0 }, ADMIN))
+    .rejects.toThrow(/vencida/i);
+  await expect(cerrarCuadreImpl({ db },
+    { negocioId: 'nop', rutaId: 'r1', fechaDia: '2026-07-20', efectivoContado: 100000 }, ADMIN))
+    .rejects.toThrow(/vencida/i);
+});

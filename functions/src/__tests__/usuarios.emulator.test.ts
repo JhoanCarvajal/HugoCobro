@@ -6,6 +6,20 @@ const deps = { db: app.firestore(), auth: app.auth() };
 const SA = { uid: 'sa1', rol: 'superadmin' as const, negocioId: null };
 const ADMIN = { uid: 'adm1', rol: 'admin' as const, negocioId: 'n1' };
 
+// El resto de tests de este archivo asume que su negocio ('n1') está vigente:
+// se siembra aquí para no romperlos al exigir vigencia en crear/editarUsuario.
+beforeAll(async () => {
+  await deps.db.doc('negocios/n1').set({ nombre: 'N1', activo: true,
+    activoHasta: admin.firestore.Timestamp.fromMillis(Date.now() + 30 * 86400000),
+    zonaHoraria: 'America/Bogota', permisos: { supervisor: {}, trabajador: {} }, creadoEn: 1, creadoPor: 'sa' });
+});
+
+async function sembrarNegocioVencido(negocioId: string) {
+  await deps.db.doc(`negocios/${negocioId}`).set({ nombre: 'Vencido', activo: true,
+    activoHasta: admin.firestore.Timestamp.fromMillis(Date.now() - 86400000),
+    zonaHoraria: 'America/Bogota', permisos: { supervisor: {}, trabajador: {} }, creadoEn: 1, creadoPor: 'sa' });
+}
+
 function datos(rol: 'admin' | 'supervisor' | 'trabajador', negocioId: string) {
   return {
     email: `${rol}-${Date.now()}@test.com`, contrasena: 'clave12345',
@@ -74,5 +88,30 @@ describe('editarUsuarioImpl', () => {
     // trabajador no autorizado
     await expect(editarUsuarioImpl(deps, { uid, activo: false },
       { uid: 't1', rol: 'trabajador', negocioId: 'n1' })).rejects.toThrow(/autorizado/i);
+  });
+});
+
+describe('vigencia: negocio vencido bloquea crear/editar usuario (admin)', () => {
+  it('admin de negocio VENCIDO no crea usuarios', async () => {
+    await sembrarNegocioVencido('nv1');
+    const ADMIN_NV1 = { uid: 'admnv1', rol: 'admin' as const, negocioId: 'nv1' };
+    await expect(crearUsuarioImpl(deps, datos('trabajador', 'nv1'), ADMIN_NV1)).rejects.toThrow(/vencida/i);
+  });
+
+  it('admin de negocio VENCIDO no edita usuarios', async () => {
+    await sembrarNegocioVencido('nv2');
+    const trabajador = await deps.auth.createUser({ email: `trabvenc-${Date.now()}@test.com`, password: 'clave12345' });
+    await deps.auth.setCustomUserClaims(trabajador.uid, { rol: 'trabajador', negocioId: 'nv2' });
+    await deps.db.doc(`usuarios/${trabajador.uid}`).set({ nombre: 'X', apellido: 'Y', telefono: '', documento: '',
+      rol: 'trabajador', negocioId: 'nv2', activo: true, creadoEn: 1, creadoPor: 'seed' });
+    const ADMIN_NV2 = { uid: 'admnv2', rol: 'admin' as const, negocioId: 'nv2' };
+    await expect(editarUsuarioImpl(deps, { uid: trabajador.uid, activo: false }, ADMIN_NV2))
+      .rejects.toThrow(/vencida/i);
+  });
+
+  it('superadmin queda EXENTO de la vigencia (activarNegocio no aplica aquí, pero crearUsuario sí)', async () => {
+    await sembrarNegocioVencido('nv3');
+    const { uid } = await crearUsuarioImpl(deps, datos('admin', 'nv3'), SA);
+    expect((await deps.auth.getUser(uid)).customClaims).toEqual({ rol: 'admin', negocioId: 'nv3' });
   });
 });
