@@ -11,6 +11,7 @@ import { Money } from '../../src/components/ui/Money';
 import { tienePermiso } from '../../src/features/auth/permisos';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { useCredito } from '../../src/features/creditos/useCredito';
+import { TIPOS_ANULABLES } from '../../src/features/movimientos/anulables';
 import { encolarAbono, listarAbonosDeCredito } from '../../src/features/movimientos/movimientosService';
 import { anularMovimiento, refinanciarCredito } from '../../src/features/operaciones/operacionesService';
 import { db, functions } from '../../src/lib/firebase';
@@ -113,7 +114,7 @@ export default function DetalleCredito() {
           <View style={s.filaAbono}>
             <Text style={s.detalle}>{item.fechaDia}{item.estado === 'ANULADO' ? ' · ANULADO' : ''}</Text>
             <Money valor={item.monto} />
-            {puedeAnular && item.estado === 'VIGENTE' && (
+            {puedeAnular && item.estado === 'VIGENTE' && TIPOS_ANULABLES.includes(item.tipo) && (
               <Pressable onPress={() => setAnulandoAbono(item)} style={s.anular}>
                 <Text style={s.anularTexto}>Anular</Text>
               </Pressable>

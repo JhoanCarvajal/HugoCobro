@@ -252,6 +252,8 @@ it('alertas: admin marca resuelta; no otro campo; no-admin no', async () => {
   // admin NO puede cambiar otro campo
   await assertFails(updateDoc(doc(admin1(), `${NEG}/alertas/al1`), { detalle: 'hackeado' }));
   await assertFails(updateDoc(doc(admin1(), `${NEG}/alertas/al1`), { resuelta: false, tipo: 'X' }));
+  // admin poniendo resuelta:false ahora se rechaza (solo se puede resolver, no reabrir)
+  await assertFails(updateDoc(doc(admin1(), `${NEG}/alertas/al1`), { resuelta: false }));
   // trabajador no puede
   await assertFails(updateDoc(doc(trab(), `${NEG}/alertas/al1`), { resuelta: true }));
 });

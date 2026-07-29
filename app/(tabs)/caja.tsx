@@ -10,6 +10,7 @@ import { Card } from '../../src/components/ui/Card';
 import { Money } from '../../src/components/ui/Money';
 import { tienePermiso } from '../../src/features/auth/permisos';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
+import { TIPOS_ANULABLES } from '../../src/features/movimientos/anulables';
 import { encolarMovimientoCaja } from '../../src/features/movimientos/movimientosService';
 import { useMovimientosDia } from '../../src/features/movimientos/useMovimientosDia';
 import { anularMovimiento } from '../../src/features/operaciones/operacionesService';
@@ -125,7 +126,7 @@ export default function Caja() {
               {item.estado === 'ANULADO' && <Badge texto="ANULADO" tono="neutro" />}
             </View>
             <Money valor={item.monto} />
-            {puedeAnular && item.estado === 'VIGENTE' && (
+            {puedeAnular && item.estado === 'VIGENTE' && TIPOS_ANULABLES.includes(item.tipo) && (
               <Pressable onPress={() => setAnulando(item)} style={s.anular}>
                 <Text style={s.anularTexto}>Anular</Text>
               </Pressable>
