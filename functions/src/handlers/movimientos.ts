@@ -1,5 +1,6 @@
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { efectosAnulacion } from '../logic/anulacion';
+import { esNegocioVigente } from '../logic/vigencia';
 import type { Caller } from '../tipos';
 
 export async function puedeOperar(
@@ -7,11 +8,10 @@ export async function puedeOperar(
 ): Promise<void> {
   if (caller.rol === 'superadmin') return;
   if (caller.negocioId !== negocioId) throw new Error('No perteneces a este negocio');
+  const negocio = await db.doc(`negocios/${negocioId}`).get();
+  if (!esNegocioVigente(negocio.data(), Date.now())) throw new Error('La suscripción del negocio está vencida');
   if (caller.rol === 'admin') return;
-  const [negocio, ruta] = await Promise.all([
-    db.doc(`negocios/${negocioId}`).get(),
-    db.doc(`negocios/${negocioId}/rutas/${rutaId}`).get(),
-  ]);
+  const ruta = await db.doc(`negocios/${negocioId}/rutas/${rutaId}`).get();
   const permisos = negocio.data()?.permisos?.[caller.rol] ?? {};
   const r = ruta.data();
   const enRuta = r && (r.trabajadorId === caller.uid || r.supervisorId === caller.uid);

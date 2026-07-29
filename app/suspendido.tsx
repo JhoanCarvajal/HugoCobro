@@ -7,7 +7,7 @@ export default function Suspendido() {
   return (
     <View style={s.caja}>
       <Text style={s.icono}>⏸️</Text>
-      <Text style={s.texto}>Su servicio está suspendido.{'\n'}Comuníquese con los administradores de la plataforma.</Text>
+      <Text style={s.texto}>Su servicio está suspendido.{'\n'}Comuníquese con el superadministrador de la plataforma.</Text>
       <Button titulo="Cerrar sesión" variante="secundario" onPress={() => { void logout(); }} />
     </View>
   );

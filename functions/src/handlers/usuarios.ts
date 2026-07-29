@@ -1,5 +1,6 @@
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
+import { exigirNegocioVigente } from '../logic/vigencia';
 import type { Caller } from '../tipos';
 
 export interface CrearUsuarioInput {
@@ -18,6 +19,7 @@ export async function crearUsuarioImpl(
       throw new Error('El admin solo crea supervisores y trabajadores');
     }
     if (data.negocioId !== caller.negocioId) throw new Error('Solo puedes crear usuarios de tu negocio');
+    await exigirNegocioVigente(deps.db, caller.negocioId!);
   } else {
     throw new Error('No autorizado');
   }
@@ -57,6 +59,9 @@ export async function editarUsuarioImpl(
   }
   if (objetivo.rol !== 'supervisor' && objetivo.rol !== 'trabajador') {
     throw new Error('Solo se pueden editar supervisores y trabajadores');
+  }
+  if (caller.rol === 'admin') {
+    await exigirNegocioVigente(deps.db, caller.negocioId!);
   }
 
   if (data.rol !== undefined) {
