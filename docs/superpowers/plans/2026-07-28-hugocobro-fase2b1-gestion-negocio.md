@@ -202,6 +202,8 @@ Validar: `node -e "JSON.parse(require('fs').readFileSync('firestore.indexes.json
 
 Usa el patrón del archivo (`env`, `NEG`, contextos). Agrega al final:
 
+Asegura que el import de `firebase/firestore` al inicio del archivo incluya `collection, getDocs, query, where` (agrégalos al import existente si faltan — NO uses `await import(...)`, la config de Jest no lo soporta).
+
 ```ts
 it('admin lista usuarios de su negocio; trabajador no; ni de otro negocio', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -209,7 +211,6 @@ it('admin lista usuarios de su negocio; trabajador no; ni de otro negocio', asyn
     await setDoc(doc(fs, 'usuarios/u-n1'), { nombre: 'Ana', rol: 'trabajador', negocioId: 'n1', activo: true });
     await setDoc(doc(fs, 'usuarios/u-n2'), { nombre: 'Beto', rol: 'trabajador', negocioId: 'n2', activo: true });
   });
-  const { query, where, getDocs, collection } = await import('firebase/firestore');
   const adminDb = env.authenticatedContext('adm1', { rol: 'admin', negocioId: 'n1' }).firestore();
   const q = query(collection(adminDb, 'usuarios'), where('negocioId', '==', 'n1'));
   await assertSucceeds(getDocs(q));
