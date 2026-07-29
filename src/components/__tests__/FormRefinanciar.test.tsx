@@ -6,7 +6,7 @@ const credito = { saldoPendiente: 40000, nombreCliente: 'Ana' } as never;
 it('previsualiza el nuevo crédito y refinancia con saldo + adicional', async () => {
   const onRefinanciar = jest.fn();
   const { getByText, getByTestId } = await render(
-    <FormRefinanciar credito={credito} conectado guardando={false} onRefinanciar={onRefinanciar} />);
+    <FormRefinanciar credito={credito} conectado guardando={false} onRefinanciar={onRefinanciar} onCancelar={() => {}} />);
   await fireEvent.changeText(getByTestId('interes'), '20');
   await fireEvent.changeText(getByTestId('cuotas'), '12');
   await fireEvent.changeText(getByTestId('money-input'), '60000'); // dinero adicional
@@ -19,6 +19,6 @@ it('previsualiza el nuevo crédito y refinancia con saldo + adicional', async ()
 
 it('sin conexión no permite refinanciar', async () => {
   const { getByText } = await render(
-    <FormRefinanciar credito={credito} conectado={false} guardando={false} onRefinanciar={jest.fn()} />);
+    <FormRefinanciar credito={credito} conectado={false} guardando={false} onRefinanciar={jest.fn()} onCancelar={() => {}} />);
   expect(getByText('Necesitas conexión')).toBeTruthy();
 });

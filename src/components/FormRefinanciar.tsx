@@ -18,6 +18,7 @@ export function FormRefinanciar(p: {
   onRefinanciar: (datos: { interesPct: number; numCuotas: number;
     tipoCobro: 'DIARIO' | 'CADA_DOS_DIAS' | 'SEMANAL'; fechaInicio: string;
     dineroAdicional: number; observacion: string }) => void;
+  onCancelar: () => void;
 }) {
   const [interes, setInteres] = useState('20');
   const [cuotas, setCuotas] = useState('24');
@@ -58,6 +59,7 @@ export function FormRefinanciar(p: {
       {!!error && <Text style={s.error}>{error}</Text>}
       {!p.conectado && <Text style={s.aviso}>Necesitas conexión</Text>}
       <Button titulo="Refinanciar" onPress={refinanciar} cargando={p.guardando} deshabilitado={!p.conectado} />
+      <Button titulo="Cancelar" variante="secundario" onPress={p.onCancelar} />
     </ScrollView>
   );
 }

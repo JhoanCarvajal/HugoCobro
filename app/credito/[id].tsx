@@ -86,7 +86,7 @@ export default function DetalleCredito() {
 
   if (refinanciando && credito) {
     return <FormRefinanciar credito={credito} conectado={conectado} guardando={guardandoRef}
-      onRefinanciar={(d) => { void hacerRefinanciar(d); }} />;
+      onRefinanciar={(d) => { void hacerRefinanciar(d); }} onCancelar={() => setRefinanciando(false)} />;
   }
 
   return (
