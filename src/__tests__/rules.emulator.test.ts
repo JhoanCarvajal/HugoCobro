@@ -2,7 +2,9 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+} from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 const NEG = 'negocios/n1';
@@ -211,4 +213,30 @@ it('alertas: solo el admin lee; nadie escribe desde el cliente', async () => {
   await assertSucceeds(getDoc(doc(admin1(), `${NEG}/alertas/a1`)));
   await assertFails(getDoc(doc(trab(), `${NEG}/alertas/a1`)));
   await assertFails(setDoc(doc(admin1(), `${NEG}/alertas/a2`), { tipo: 'X' }));
+});
+
+it('admin lista usuarios de su negocio; trabajador no; ni de otro negocio', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const fs = ctx.firestore();
+    await setDoc(doc(fs, 'usuarios/u-n1'), { nombre: 'Ana', rol: 'trabajador', negocioId: 'n1', activo: true });
+    await setDoc(doc(fs, 'usuarios/u-n2'), { nombre: 'Beto', rol: 'trabajador', negocioId: 'n2', activo: true });
+  });
+  const adminDb = env.authenticatedContext('adm1', { rol: 'admin', negocioId: 'n1' }).firestore();
+  const q = query(collection(adminDb, 'usuarios'), where('negocioId', '==', 'n1'));
+  await assertSucceeds(getDocs(q));
+  // de otro negocio: denegado
+  const q2 = query(collection(adminDb, 'usuarios'), where('negocioId', '==', 'n2'));
+  await assertFails(getDocs(q2));
+  // trabajador no lista usuarios
+  const qt = query(collection(trab(), 'usuarios'), where('negocioId', '==', 'n1'));
+  await assertFails(getDocs(qt));
+});
+
+it('admin edita permisos del negocio; trabajador no', async () => {
+  await assertSucceeds(updateDoc(doc(admin1(), NEG), {
+    permisos: { supervisor: { hacerCuadre: false }, trabajador: { crearClientes: true } },
+  }));
+  await assertFails(updateDoc(doc(trab(), NEG), {
+    permisos: { supervisor: {}, trabajador: {} },
+  }));
 });

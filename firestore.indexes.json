@@ -19,7 +19,9 @@
     { "collectionGroup": "cuadres", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "fechaDia", "order": "DESCENDING" }, { "fieldPath": "version", "order": "DESCENDING" } ] },
     { "collectionGroup": "cuadres", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "fechaDia", "order": "ASCENDING" }, { "fieldPath": "esVigente", "order": "ASCENDING" } ] }
+      { "fieldPath": "rutaId", "order": "ASCENDING" }, { "fieldPath": "fechaDia", "order": "ASCENDING" }, { "fieldPath": "esVigente", "order": "ASCENDING" } ] },
+    { "collectionGroup": "usuarios", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "negocioId", "order": "ASCENDING" }, { "fieldPath": "nombre", "order": "ASCENDING" } ] }
   ],
   "fieldOverrides": []
 }

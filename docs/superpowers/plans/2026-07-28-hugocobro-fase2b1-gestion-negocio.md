@@ -92,9 +92,12 @@ describe('editarUsuarioImpl', () => {
     const uid = await sembrarTrabajador('n1');
     // promover a admin/superadmin → rechazado por el tipo en runtime
     await expect(editarUsuarioImpl(deps, { uid, rol: 'admin' as never }, ADMIN)).rejects.toThrow();
-    // editar usuario de otro negocio
-    const ajeno = await sembrarTrabajador('n2');
-    await expect(editarUsuarioImpl(deps, { uid: ajeno, activo: false }, ADMIN)).rejects.toThrow(/negocio/i);
+    // editar usuario de otro negocio: sembrar directo por Admin SDK (crearUsuarioImpl no crea en otro negocio)
+    const ajeno = await deps.auth.createUser({ email: `ajeno-${Date.now()}@test.com`, password: 'clave12345' });
+    await deps.auth.setCustomUserClaims(ajeno.uid, { rol: 'trabajador', negocioId: 'n2' });
+    await deps.db.doc(`usuarios/${ajeno.uid}`).set({ nombre: 'X', apellido: 'Y', telefono: '', documento: '',
+      rol: 'trabajador', negocioId: 'n2', activo: true, creadoEn: 1, creadoPor: 'seed' });
+    await expect(editarUsuarioImpl(deps, { uid: ajeno.uid, activo: false }, ADMIN)).rejects.toThrow(/negocio/i);
     // editarse a sí mismo
     await expect(editarUsuarioImpl(deps, { uid: ADMIN.uid, activo: false }, ADMIN)).rejects.toThrow();
     // trabajador no autorizado
@@ -199,6 +202,8 @@ Validar: `node -e "JSON.parse(require('fs').readFileSync('firestore.indexes.json
 
 Usa el patrón del archivo (`env`, `NEG`, contextos). Agrega al final:
 
+Asegura que el import de `firebase/firestore` al inicio del archivo incluya `collection, getDocs, query, where` (agrégalos al import existente si faltan — NO uses `await import(...)`, la config de Jest no lo soporta).
+
 ```ts
 it('admin lista usuarios de su negocio; trabajador no; ni de otro negocio', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -206,7 +211,6 @@ it('admin lista usuarios de su negocio; trabajador no; ni de otro negocio', asyn
     await setDoc(doc(fs, 'usuarios/u-n1'), { nombre: 'Ana', rol: 'trabajador', negocioId: 'n1', activo: true });
     await setDoc(doc(fs, 'usuarios/u-n2'), { nombre: 'Beto', rol: 'trabajador', negocioId: 'n2', activo: true });
   });
-  const { query, where, getDocs, collection } = await import('firebase/firestore');
   const adminDb = env.authenticatedContext('adm1', { rol: 'admin', negocioId: 'n1' }).firestore();
   const q = query(collection(adminDb, 'usuarios'), where('negocioId', '==', 'n1'));
   await assertSucceeds(getDocs(q));
@@ -262,10 +266,11 @@ git commit -m "feat(admin): índice de usuarios y tests de reglas para gestión 
 ```ts
 import { crearUsuario, editarUsuario } from '../usuariosService';
 
-const httpsCallable = jest.fn();
+// El spy debe llevar prefijo `mock` para poder usarse dentro del factory de jest.mock (regla de babel-plugin-jest-hoist).
+const mockHttpsCallable = jest.fn();
 jest.mock('firebase/functions', () => ({
   httpsCallable: (_fns: unknown, nombre: string) => {
-    httpsCallable(nombre);
+    mockHttpsCallable(nombre);
     return (data: unknown) => Promise.resolve({ data: { uid: 'nuevo', echo: data } });
   },
 }));
@@ -273,13 +278,13 @@ jest.mock('firebase/functions', () => ({
 it('crearUsuario llama la callable crearUsuario y devuelve el uid', async () => {
   const r = await crearUsuario({} as never, { email: 'a@b.com', contrasena: '12345678', nombre: 'A',
     apellido: 'B', telefono: '3', documento: '1', rol: 'trabajador', negocioId: 'n1' });
-  expect(httpsCallable).toHaveBeenCalledWith('crearUsuario');
+  expect(mockHttpsCallable).toHaveBeenCalledWith('crearUsuario');
   expect(r.uid).toBe('nuevo');
 });
 
 it('editarUsuario llama la callable editarUsuario', async () => {
   await editarUsuario({} as never, { uid: 'u1', activo: false });
-  expect(httpsCallable).toHaveBeenCalledWith('editarUsuario');
+  expect(mockHttpsCallable).toHaveBeenCalledWith('editarUsuario');
 });
 ```
 

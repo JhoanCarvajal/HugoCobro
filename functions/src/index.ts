@@ -2,7 +2,7 @@ import * as admin from 'firebase-admin';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import type { Caller } from './tipos';
-import { crearUsuarioImpl } from './handlers/usuarios';
+import { crearUsuarioImpl, editarUsuarioImpl } from './handlers/usuarios';
 import { activarNegocioImpl } from './handlers/suscripcion';
 import { anularMovimientoImpl } from './handlers/movimientos';
 import { refinanciarCreditoImpl } from './handlers/creditos';
@@ -31,6 +31,8 @@ async function ejecutar<T>(fn: () => Promise<T>): Promise<T> {
 
 export const crearUsuario = onCall((req) =>
   ejecutar(() => crearUsuarioImpl({ db, auth }, req.data, caller(req))));
+export const editarUsuario = onCall((req) =>
+  ejecutar(() => editarUsuarioImpl({ db, auth }, req.data, caller(req))));
 export const activarNegocio = onCall((req) =>
   ejecutar(() => activarNegocioImpl({ db }, req.data, caller(req))));
 export const anularMovimiento = onCall((req) =>

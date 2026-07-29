@@ -58,3 +58,25 @@ La Fase 2A construyó la app de campo (login, navegación por rol, cobro offline
 - Divergencia §7.6 conocida: `cerrarCuadre` toma `saldoEsperado` de `ruta.saldoActual` (correcto para el día en curso; un re-cuadre de día pasado con movimientos posteriores daría diferencia falsa).
 - Smoke-test manual del guard en cold-start con sesión persistida (recomendación de la revisión de Task 7).
 - Pulido visual con mockups (diferido por diseño desde el spec 2A).
+
+---
+
+# Estado tras la Fase 2B-1 (revisión final de la rama `fase2b1-gestion-negocio`, 2026-07-28)
+
+Gestión del negocio para el admin (rutas, usuarios, permisos). Revisión final: LISTO-PARA-MERGE, sin Critical/Important. Seguridad end-to-end verificada (anti-escalada, no-admin no administra, editor de permisos escribe solo `permisos`).
+
+## Resuelto en Fase 2B-1
+- Cloud Function `editarUsuario` (cambiar rol + activar/desactivar) con anti-escalada.
+- Pantallas admin dentro de Perfil (solo admin): Rutas (CRUD + asignación), Usuarios (crear/editar/desactivar), editor de la matriz de Permisos.
+- Índice `usuarios(negocioId, nombre)`.
+
+## Diferido / decisiones para más adelante (todos DOCUMENTAR, ninguno bloquea)
+- **Decisión de producto — vigencia de suscripción en las CFs de usuarios:** hoy `crearUsuario`/`editarUsuario` (CFs) NO chequean que la suscripción del negocio esté vigente (solo `rol==='admin'`), mientras que crear rutas y editar permisos (Firestore) sí exigen suscripción vigente. Efecto: un admin con la mensualidad vencida aún puede crear/editar usuarios, pero no rutas ni permisos. Si el modelo SaaS exige bloquear TODO al vencer, agregar el chequeo de vigencia a las CFs (y ocultar la sección Administración en Perfil si el negocio está suspendido).
+- **Test recomendado (fast-follow):** agregar caso a `usuarios.emulator.test.ts` — «admin intenta editar a OTRO admin del mismo negocio» → rechazo (la rama existe y es correcta, pero sin test que la ejercite). Y reforzar el `.toThrow()` del caso auto-edición con regex de mensaje.
+- Guard `app/admin/_layout.tsx` admite `superadmin` además de `admin` (el spec decía «solo admin»); inofensivo (superadmin → pantallas en blanco por `negocioId` null). Ajustar si se quiere estricto.
+- Escrituras no atómicas en `editarUsuario` (claims+doc separados) — fallos parciales caen en dirección segura; sin escalada.
+- Deuda de UI transversal: token `theme.colors.textoInverso` para reemplazar `'#fff'` (Button/Badge/BannerConexion/Selector); spinner de carga en pantallas; señal visual de fila admin no-interactiva.
+
+## Siguientes sub-fases (2B-2, 2B-3)
+- 2B-2: refinanciar y anular desde la app + UI de alertas del admin.
+- 2B-3: historiales (cuadres, pagos de suscripción) e interfaz de superadmin.
