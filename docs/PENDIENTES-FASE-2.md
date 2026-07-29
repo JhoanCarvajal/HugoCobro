@@ -80,3 +80,22 @@ Gestión del negocio para el admin (rutas, usuarios, permisos). Revisión final:
 ## Siguientes sub-fases (2B-2, 2B-3)
 - 2B-2: refinanciar y anular desde la app + UI de alertas del admin.
 - 2B-3: historiales (cuadres, pagos de suscripción) e interfaz de superadmin.
+
+---
+
+# Estado tras la Fase 2B-2 (revisión final de `fase2b2-correcciones-dinero`, 2026-07-29)
+
+Correcciones sobre el dinero desde la app. Revisión final: LISTO-PARA-MERGE.
+
+## Resuelto en Fase 2B-2
+- Refinanciar un crédito desde el detalle (preview del nuevo crédito, con «Cancelar»).
+- Anular movimientos con motivo, desde Caja y desde el detalle del crédito (solo tipos anulables + permiso).
+- UI de alertas del admin (ver + marcar resuelta), con contador de pendientes en Perfil.
+- Regla de alertas endurecida: el admin solo puede fijar `resuelta = true`.
+
+## Diferido a Fase 2B-3
+- Historiales: cuadres pasados, pagos de suscripción.
+- Interfaz de superadmin: crear negocios/admins, activar la mensualidad de cada negocio.
+
+## Notas menores (DOCUMENTAR)
+- El test «sin conexión» de FormRefinanciar no asela que el botón quede deshabilitado (la conducta ya es correcta; solo laguna de aserción).
