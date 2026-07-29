@@ -9,6 +9,7 @@ export default function AdminLayout() {
       <Stack.Screen name="rutas" options={{ title: 'Rutas' }} />
       <Stack.Screen name="usuarios" options={{ title: 'Usuarios' }} />
       <Stack.Screen name="permisos" options={{ title: 'Permisos' }} />
+      <Stack.Screen name="alertas" options={{ title: 'Alertas' }} />
     </Stack>
   );
 }
