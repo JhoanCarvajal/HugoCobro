@@ -32,3 +32,39 @@ export async function crearUsuarioImpl(
   });
   return { uid: user.uid };
 }
+
+export interface EditarUsuarioInput {
+  uid: string;
+  rol?: 'supervisor' | 'trabajador';
+  activo?: boolean;
+}
+
+export async function editarUsuarioImpl(
+  deps: { db: Firestore; auth: Auth }, data: EditarUsuarioInput, caller: Caller,
+): Promise<void> {
+  if (caller.rol !== 'admin' && caller.rol !== 'superadmin') throw new Error('No autorizado');
+  if (data.uid === caller.uid) throw new Error('No puedes editarte a ti mismo');
+  if (data.rol !== undefined && data.rol !== 'supervisor' && data.rol !== 'trabajador') {
+    throw new Error('Rol inválido: solo supervisor o trabajador');
+  }
+  if (data.rol === undefined && data.activo === undefined) throw new Error('Nada que editar');
+
+  const snap = await deps.db.doc(`usuarios/${data.uid}`).get();
+  if (!snap.exists) throw new Error('El usuario no existe');
+  const objetivo = snap.data()!;
+  if (caller.rol === 'admin' && objetivo.negocioId !== caller.negocioId) {
+    throw new Error('El usuario no pertenece a tu negocio');
+  }
+  if (objetivo.rol !== 'supervisor' && objetivo.rol !== 'trabajador') {
+    throw new Error('Solo se pueden editar supervisores y trabajadores');
+  }
+
+  if (data.rol !== undefined) {
+    await deps.auth.setCustomUserClaims(data.uid, { rol: data.rol, negocioId: objetivo.negocioId });
+    await deps.db.doc(`usuarios/${data.uid}`).update({ rol: data.rol });
+  }
+  if (data.activo !== undefined) {
+    await deps.auth.updateUser(data.uid, { disabled: !data.activo });
+    await deps.db.doc(`usuarios/${data.uid}`).update({ activo: data.activo });
+  }
+}
