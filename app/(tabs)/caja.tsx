@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BannerConexion } from '../../src/components/BannerConexion';
+import { ModalAnular } from '../../src/components/ModalAnular';
 import { ModalMovimiento } from '../../src/components/ModalMovimiento';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
@@ -11,8 +12,9 @@ import { tienePermiso } from '../../src/features/auth/permisos';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { encolarMovimientoCaja } from '../../src/features/movimientos/movimientosService';
 import { useMovimientosDia } from '../../src/features/movimientos/useMovimientosDia';
+import { anularMovimiento } from '../../src/features/operaciones/operacionesService';
 import { useRutas } from '../../src/features/rutas/useRutas';
-import { db } from '../../src/lib/firebase';
+import { db, functions } from '../../src/lib/firebase';
 import { usePendientesStore } from '../../src/stores/pendientesStore';
 import { useRutaStore } from '../../src/stores/rutaStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
@@ -35,6 +37,7 @@ export default function Caja() {
   const ruta = rutas.find((r) => r.id === rutaSel?.id) ?? rutaSel; // saldo en vivo
   const conectado = useConectividad();
   const [modal, setModal] = useState<TipoCaja | null>(null);
+  const [anulando, setAnulando] = useState<import('../../src/types/models').Movimiento | null>(null);
   const hoy = hoyISO(negocio?.zonaHoraria);
   const { movimientos } = useMovimientosDia(ruta?.id ?? null, hoy);
   const pendientes = usePendientesStore((s) => s.pendientes);
@@ -43,6 +46,7 @@ export default function Caja() {
   const fallidos = pendientes.filter((p) => p.estado === 'FALLIDO' && p.rutaId === ruta.id);
   const enCola = pendientes.filter((p) => p.estado === 'PENDIENTE' && p.rutaId === ruta.id);
   const puedeVerSaldo = tienePermiso(usuario, negocio, 'verSaldoCaja');
+  const puedeAnular = tienePermiso(usuario, negocio, 'anularMovimientos');
 
   function registrar(tipo: TipoCaja, monto: number, descripcion: string) {
     if ((tipo === 'GASTO' || tipo === 'RETIRO') && monto > ruta!.saldoActual) {
@@ -75,6 +79,17 @@ export default function Caja() {
     }
     usePendientesStore.getState().retirar(movIdViejo);
     registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
+  }
+
+  async function confirmarAnular(motivo: string) {
+    if (!anulando) return;
+    try {
+      await anularMovimiento(functions, { negocioId: usuario!.negocioId!, movimientoId: anulando.id, motivo });
+      setAnulando(null);
+    } catch (e) {
+      setAnulando(null);
+      Alert.alert('No se pudo anular', (e as Error).message);
+    }
   }
 
   return (
@@ -110,11 +125,18 @@ export default function Caja() {
               {item.estado === 'ANULADO' && <Badge texto="ANULADO" tono="neutro" />}
             </View>
             <Money valor={item.monto} />
+            {puedeAnular && item.estado === 'VIGENTE' && (
+              <Pressable onPress={() => setAnulando(item)} style={s.anular}>
+                <Text style={s.anularTexto}>Anular</Text>
+              </Pressable>
+            )}
           </View>
         )}
         ListEmptyComponent={<Text style={[s.detalle, { textAlign: 'center' }]}>Sin movimientos hoy</Text>} />
       <ModalMovimiento visible={modal !== null} titulo={modal ? TITULOS[modal] : ''}
         onRegistrar={(m, d) => modal && registrar(modal, m, d)} onCerrar={() => setModal(null)} />
+      <ModalAnular visible={anulando !== null} etiqueta={anulando ? `${anulando.tipo} · ${formatearMoneda(anulando.monto)}` : ''}
+        onAnular={(m) => { void confirmarAnular(m); }} onCerrar={() => setAnulando(null)} />
     </View>
   );
 }
@@ -130,4 +152,7 @@ const s = StyleSheet.create({
   pendiente: { color: theme.colors.alerta, marginBottom: theme.spacing(2), fontWeight: '600' },
   fallido: { marginHorizontal: theme.spacing(3), marginTop: theme.spacing(2), borderColor: theme.colors.peligro },
   fallidoTexto: { color: theme.colors.peligro, fontWeight: '600', marginBottom: theme.spacing(2) },
+  anular: { marginLeft: theme.spacing(2), paddingHorizontal: theme.spacing(2), paddingVertical: theme.spacing(1),
+    borderRadius: theme.radius.sm, borderWidth: 1, borderColor: theme.colors.peligro },
+  anularTexto: { color: theme.colors.peligro, fontSize: theme.fontSize.xs, fontWeight: '700' },
 });
