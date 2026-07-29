@@ -92,9 +92,12 @@ describe('editarUsuarioImpl', () => {
     const uid = await sembrarTrabajador('n1');
     // promover a admin/superadmin → rechazado por el tipo en runtime
     await expect(editarUsuarioImpl(deps, { uid, rol: 'admin' as never }, ADMIN)).rejects.toThrow();
-    // editar usuario de otro negocio
-    const ajeno = await sembrarTrabajador('n2');
-    await expect(editarUsuarioImpl(deps, { uid: ajeno, activo: false }, ADMIN)).rejects.toThrow(/negocio/i);
+    // editar usuario de otro negocio: sembrar directo por Admin SDK (crearUsuarioImpl no crea en otro negocio)
+    const ajeno = await deps.auth.createUser({ email: `ajeno-${Date.now()}@test.com`, password: 'clave12345' });
+    await deps.auth.setCustomUserClaims(ajeno.uid, { rol: 'trabajador', negocioId: 'n2' });
+    await deps.db.doc(`usuarios/${ajeno.uid}`).set({ nombre: 'X', apellido: 'Y', telefono: '', documento: '',
+      rol: 'trabajador', negocioId: 'n2', activo: true, creadoEn: 1, creadoPor: 'seed' });
+    await expect(editarUsuarioImpl(deps, { uid: ajeno.uid, activo: false }, ADMIN)).rejects.toThrow(/negocio/i);
     // editarse a sí mismo
     await expect(editarUsuarioImpl(deps, { uid: ADMIN.uid, activo: false }, ADMIN)).rejects.toThrow();
     // trabajador no autorizado
