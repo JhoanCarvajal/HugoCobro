@@ -82,3 +82,13 @@ it('con conexión, si el commit es rechazado, muestra el motivo', async () => {
   await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('No se registró', 'saldo insuficiente en el servidor'));
   expect(usePendientesStore.getState().pendientes).toHaveLength(0);
 });
+
+it('con el flag en false, un FALLIDO forzado en el store no muestra la tarjeta ni el header', async () => {
+  usePendientesStore.setState({
+    pendientes: [{ movId: 'm9', uid: 'u1', tipo: 'GASTO', monto: 100, etiqueta: 'x',
+      negocioId: 'n1', rutaId: 'r1', creditoId: null, capturadoEn: 1, estado: 'FALLIDO' }],
+  });
+  const { queryByText } = await render(<Caja />);
+  expect(queryByText(/NO se sincronizó/)).toBeNull();
+  expect(queryByText(/por sincronizar/)).toBeNull();
+});

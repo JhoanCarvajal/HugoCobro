@@ -132,7 +132,7 @@ export default function DetalleCredito() {
       </Card>
       <Text style={s.subtitulo}>Abonos</Text>
       <FlatList data={abonos} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: theme.spacing(3) }}
-        ListHeaderComponent={pendientesDeEste.length ? (
+        ListHeaderComponent={MODO_OFFLINE_HABILITADO && pendientesDeEste.length ? (
           <Text style={s.pendiente}>🕓 {pendientesDeEste.length} abono(s) sin sincronizar</Text>) : null}
         renderItem={({ item }) => (
           <View style={s.filaAbono}>

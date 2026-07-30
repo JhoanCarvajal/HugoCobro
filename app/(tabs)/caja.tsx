@@ -100,7 +100,7 @@ export default function Caja() {
       return;
     }
     usePendientesStore.getState().retirar(movIdViejo);
-    registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
+    void registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
   }
 
   async function confirmarAnular(motivo: string) {
@@ -133,7 +133,7 @@ export default function Caja() {
         {tienePermiso(usuario, negocio, 'registrarRetiros') && (
           <Button titulo="− Retiro" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('RETIRO')} />)}
       </View>
-      {fallidos.map((f) => (
+      {MODO_OFFLINE_HABILITADO && fallidos.map((f) => (
         <Card key={f.movId} style={s.fallido}>
           <Text style={s.fallidoTexto}>⚠️ {f.etiqueta} — {formatearMoneda(f.monto)} NO se sincronizó</Text>
           <Button titulo={f.tipo === 'ABONO' ? 'Ir al crédito' : 'Reintentar'} onPress={() => reintentar(f.movId)} />
@@ -141,7 +141,7 @@ export default function Caja() {
       ))}
       <Text style={s.subtitulo}>Movimientos de hoy</Text>
       <FlatList data={movimientos} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: theme.spacing(3) }}
-        ListHeaderComponent={enCola.length ? <Text style={s.pendiente}>🕓 {enCola.length} por sincronizar</Text> : null}
+        ListHeaderComponent={MODO_OFFLINE_HABILITADO && enCola.length ? <Text style={s.pendiente}>🕓 {enCola.length} por sincronizar</Text> : null}
         renderItem={({ item }) => (
           <View style={s.fila}>
             <View style={{ flex: 1 }}>

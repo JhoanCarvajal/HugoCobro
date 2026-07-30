@@ -78,3 +78,12 @@ it('con conexión, si el commit es rechazado, muestra el motivo', async () => {
   await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('No se registró el abono', 'saldo cambió'));
   expect(usePendientesStore.getState().pendientes).toHaveLength(0);
 });
+
+it('con el flag en false, un pendiente forzado del mismo crédito no muestra el header', async () => {
+  usePendientesStore.setState({
+    pendientes: [{ movId: 'p9', uid: 'u1', tipo: 'ABONO', monto: 100, etiqueta: 'x',
+      negocioId: 'n1', rutaId: 'r1', creditoId: 'c1', capturadoEn: 1, estado: 'PENDIENTE' }],
+  });
+  const { queryByText } = await render(<DetalleCredito />);
+  expect(queryByText(/sin sincronizar/)).toBeNull();
+});

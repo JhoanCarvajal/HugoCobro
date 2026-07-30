@@ -64,3 +64,12 @@ it('con el flag en true, el botón Cobrar no se deshabilita sin conexión (permi
   await fireEvent.press(getByText(/Cobrar \(cuota/));
   expect(queryByText('Cobrar a Ana')).toBeTruthy();
 });
+
+it('con el flag en true, un pendiente del mismo crédito muestra el header', async () => {
+  usePendientesStore.setState({
+    pendientes: [{ movId: 'p9', uid: 'u1', tipo: 'ABONO', monto: 100, etiqueta: 'x',
+      negocioId: 'n1', rutaId: 'r1', creditoId: 'c1', capturadoEn: 1, estado: 'PENDIENTE' }],
+  });
+  const { getByText } = await render(<DetalleCredito />);
+  expect(getByText('🕓 1 abono(s) sin sincronizar')).toBeTruthy();
+});

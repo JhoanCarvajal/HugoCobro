@@ -63,3 +63,13 @@ it('con el flag en true, Gasto sigue habilitado sin conexión (permite encolar o
   await fireEvent.press(getByText('− Gasto'));
   expect(queryByText('Registrar gasto')).toBeTruthy();
 });
+
+it('con el flag en true, un FALLIDO en el store muestra la tarjeta y el botón Reintentar', async () => {
+  usePendientesStore.setState({
+    pendientes: [{ movId: 'm9', uid: 'u1', tipo: 'GASTO', monto: 100, etiqueta: 'Registrar gasto: x',
+      negocioId: 'n1', rutaId: 'r1', creditoId: null, capturadoEn: 1, estado: 'FALLIDO' }],
+  });
+  const { getByText } = await render(<Caja />);
+  expect(getByText(/NO se sincronizó/)).toBeTruthy();
+  expect(getByText('Reintentar')).toBeTruthy();
+});
