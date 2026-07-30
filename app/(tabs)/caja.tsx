@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MODO_OFFLINE_HABILITADO } from '../../src/config/modo';
 import { BannerConexion } from '../../src/components/BannerConexion';
 import { ModalAnular } from '../../src/components/ModalAnular';
 import { ModalMovimiento } from '../../src/components/ModalMovimiento';
@@ -38,6 +39,7 @@ export default function Caja() {
   const ruta = rutas.find((r) => r.id === rutaSel?.id) ?? rutaSel; // saldo en vivo
   const conectado = useConectividad();
   const [modal, setModal] = useState<TipoCaja | null>(null);
+  const [enviando, setEnviando] = useState(false);
   const [anulando, setAnulando] = useState<import('../../src/types/models').Movimiento | null>(null);
   const hoy = hoyISO(negocio?.zonaHoraria);
   const { movimientos } = useMovimientosDia(ruta?.id ?? null, hoy);
@@ -49,25 +51,44 @@ export default function Caja() {
   const puedeVerSaldo = tienePermiso(usuario, negocio, 'verSaldoCaja');
   const puedeAnular = tienePermiso(usuario, negocio, 'anularMovimientos');
 
-  function registrar(tipo: TipoCaja, monto: number, descripcion: string) {
+  async function registrar(tipo: TipoCaja, monto: number, descripcion: string) {
     if ((tipo === 'GASTO' || tipo === 'RETIRO') && monto > ruta!.saldoActual) {
       Alert.alert('Saldo insuficiente', 'El monto supera el saldo de la caja');
       return;
     }
-    const { movId, confirmado } = encolarMovimientoCaja(db, { negocioId: usuario!.negocioId!, rutaId: ruta!.id,
-      tipo, monto, descripcion, uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria });
-    if (tipo === 'GASTO' || tipo === 'INGRESO') {
-      usePendientesStore.getState().agregar({ movId, uid: usuario!.uid, tipo, monto,
-        etiqueta: `${TITULOS[tipo]}: ${descripcion}`,
-        negocioId: usuario!.negocioId!, rutaId: ruta!.id, creditoId: null, capturadoEn: Date.now() });
-      confirmado
-        .then(() => usePendientesStore.getState().retirar(movId))
-        .catch(() => usePendientesStore.getState().marcarFallido(movId));
-    } else {
-      // INVERSION/RETIRO no entran a pendientesStore (sin red de verificación): feedback directo si falla.
-      void confirmado.catch(() => Alert.alert('No se registró', 'El movimiento no se guardó, intenta de nuevo'));
+    if (MODO_OFFLINE_HABILITADO) {
+      const { movId, confirmado } = encolarMovimientoCaja(db, { negocioId: usuario!.negocioId!, rutaId: ruta!.id,
+        tipo, monto, descripcion, uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria });
+      if (tipo === 'GASTO' || tipo === 'INGRESO') {
+        usePendientesStore.getState().agregar({ movId, uid: usuario!.uid, tipo, monto,
+          etiqueta: `${TITULOS[tipo]}: ${descripcion}`,
+          negocioId: usuario!.negocioId!, rutaId: ruta!.id, creditoId: null, capturadoEn: Date.now() });
+        confirmado
+          .then(() => usePendientesStore.getState().retirar(movId))
+          .catch(() => usePendientesStore.getState().marcarFallido(movId));
+      } else {
+        // INVERSION/RETIRO no entran a pendientesStore (sin red de verificación): feedback directo si falla.
+        void confirmado.catch(() => Alert.alert('No se registró', 'El movimiento no se guardó, intenta de nuevo'));
+      }
+      setModal(null);
+      return;
+    }
+    // Modo solo-online: fail-fast por conectividad, sin pendientesStore.
+    if (!conectado) {
+      Alert.alert('Necesitas conexión', 'No hay conexión a internet, intenta de nuevo cuando se restablezca');
+      return;
     }
     setModal(null);
+    setEnviando(true);
+    try {
+      const { confirmado } = encolarMovimientoCaja(db, { negocioId: usuario!.negocioId!, rutaId: ruta!.id,
+        tipo, monto, descripcion, uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria });
+      await confirmado;
+    } catch (e) {
+      Alert.alert('No se registró', (e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
   }
 
   function reintentar(movIdViejo: string) {
@@ -79,7 +100,7 @@ export default function Caja() {
       return;
     }
     usePendientesStore.getState().retirar(movIdViejo);
-    registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
+    void registrar(p.tipo, p.monto, p.etiqueta.split(': ').slice(1).join(': ') || p.etiqueta);
   }
 
   async function confirmarAnular(motivo: string) {
@@ -103,14 +124,16 @@ export default function Caja() {
         </Card>
       )}
       <View style={s.botones}>
-        <Button titulo="− Gasto" variante="peligro" onPress={() => setModal('GASTO')} />
-        <Button titulo="+ Ingreso" onPress={() => setModal('INGRESO')} />
+        <Button titulo="− Gasto" variante="peligro"
+          deshabilitado={(!MODO_OFFLINE_HABILITADO && !conectado) || enviando} onPress={() => setModal('GASTO')} />
+        <Button titulo="+ Ingreso"
+          deshabilitado={(!MODO_OFFLINE_HABILITADO && !conectado) || enviando} onPress={() => setModal('INGRESO')} />
         {tienePermiso(usuario, negocio, 'registrarInversiones') && (
           <Button titulo="+ Inversión" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('INVERSION')} />)}
         {tienePermiso(usuario, negocio, 'registrarRetiros') && (
           <Button titulo="− Retiro" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('RETIRO')} />)}
       </View>
-      {fallidos.map((f) => (
+      {MODO_OFFLINE_HABILITADO && fallidos.map((f) => (
         <Card key={f.movId} style={s.fallido}>
           <Text style={s.fallidoTexto}>⚠️ {f.etiqueta} — {formatearMoneda(f.monto)} NO se sincronizó</Text>
           <Button titulo={f.tipo === 'ABONO' ? 'Ir al crédito' : 'Reintentar'} onPress={() => reintentar(f.movId)} />
@@ -118,7 +141,7 @@ export default function Caja() {
       ))}
       <Text style={s.subtitulo}>Movimientos de hoy</Text>
       <FlatList data={movimientos} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: theme.spacing(3) }}
-        ListHeaderComponent={enCola.length ? <Text style={s.pendiente}>🕓 {enCola.length} por sincronizar</Text> : null}
+        ListHeaderComponent={MODO_OFFLINE_HABILITADO && enCola.length ? <Text style={s.pendiente}>🕓 {enCola.length} por sincronizar</Text> : null}
         renderItem={({ item }) => (
           <View style={s.fila}>
             <View style={{ flex: 1 }}>
@@ -135,7 +158,7 @@ export default function Caja() {
         )}
         ListEmptyComponent={<Text style={[s.detalle, { textAlign: 'center' }]}>Sin movimientos hoy</Text>} />
       <ModalMovimiento visible={modal !== null} titulo={modal ? TITULOS[modal] : ''}
-        onRegistrar={(m, d) => modal && registrar(modal, m, d)} onCerrar={() => setModal(null)} />
+        onRegistrar={(m, d) => { if (modal) void registrar(modal, m, d); }} onCerrar={() => setModal(null)} />
       <ModalAnular visible={anulando !== null} etiqueta={anulando ? `${anulando.tipo} · ${formatearMoneda(anulando.monto)}` : ''}
         onAnular={(m) => { void confirmarAnular(m); }} onCerrar={() => setAnulando(null)} />
     </View>

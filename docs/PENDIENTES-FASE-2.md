@@ -71,7 +71,7 @@ Gestión del negocio para el admin (rutas, usuarios, permisos). Revisión final:
 - Índice `usuarios(negocioId, nombre)`.
 
 ## Diferido / decisiones para más adelante (todos DOCUMENTAR, ninguno bloquea)
-- **Decisión de producto — vigencia de suscripción en las CFs de usuarios:** hoy `crearUsuario`/`editarUsuario` (CFs) NO chequean que la suscripción del negocio esté vigente (solo `rol==='admin'`), mientras que crear rutas y editar permisos (Firestore) sí exigen suscripción vigente. Efecto: un admin con la mensualidad vencida aún puede crear/editar usuarios, pero no rutas ni permisos. Si el modelo SaaS exige bloquear TODO al vencer, agregar el chequeo de vigencia a las CFs (y ocultar la sección Administración en Perfil si el negocio está suspendido).
+- **✅ RESUELTO (Fase 2B-3, 2026-07-23):** decisión tomada — al vencer la mensualidad el negocio NO puede hacer NADA. Se agregó chequeo de vigencia a TODAS las CFs de operación (`crearUsuario`, `editarUsuario`, y `puedeOperar` → `anularMovimiento`/`refinanciarCredito`/`cerrarCuadre`) para admin y no-superadmin; superadmin exento; `activarNegocio` intacto. Las reglas de Firestore ya exigían vigencia en las escrituras directas (`operaEscritura` → `acceso`/`adminVigente` → `vigente`). El bloqueo queda cerrado por ambas puertas. La app además ya bloquea el acceso en la pantalla de suspensión. Revisión de seguridad (Opus): APROBADO, cobertura total.
 - **Test recomendado (fast-follow):** agregar caso a `usuarios.emulator.test.ts` — «admin intenta editar a OTRO admin del mismo negocio» → rechazo (la rama existe y es correcta, pero sin test que la ejercite). Y reforzar el `.toThrow()` del caso auto-edición con regex de mensaje.
 - Guard `app/admin/_layout.tsx` admite `superadmin` además de `admin` (el spec decía «solo admin»); inofensivo (superadmin → pantallas en blanco por `negocioId` null). Ajustar si se quiere estricto.
 - Escrituras no atómicas en `editarUsuario` (claims+doc separados) — fallos parciales caen en dirección segura; sin escalada.
@@ -93,9 +93,34 @@ Correcciones sobre el dinero desde la app. Revisión final: LISTO-PARA-MERGE.
 - UI de alertas del admin (ver + marcar resuelta), con contador de pendientes en Perfil.
 - Regla de alertas endurecida: el admin solo puede fijar `resuelta = true`.
 
-## Diferido a Fase 2B-3
-- Historiales: cuadres pasados, pagos de suscripción.
-- Interfaz de superadmin: crear negocios/admins, activar la mensualidad de cada negocio.
+## Fase 2B-3 (parcial) — hecho
+- ✅ Endurecer bloqueo por vencimiento en las Cloud Functions (ver «RESUELTO» arriba). Merge `b8b8c2f`, Functions redeployadas a producción.
+
+## Decisión de alcance (2026-07-23) — FUERA de la app
+Por decisión del usuario (superadmin único), esto NO se hace desde la app; se gestiona directo en Firestore o con scripts:
+- Crear negocios y admins.
+- Activar/renovar la mensualidad de cada negocio (`activoHasta`).
+- Sin pasarela de pago en la app (el cobro de la suscripción es por transferencia/fuera de la app).
+
+## Diferido / opcional (solo si se decide luego)
+- Historiales en la app (solo lectura): cuadres pasados, pagos de suscripción. Hoy se consultan por Firestore.
+- Mensaje/flujo de suspensión: ya muestra «Comuníquese con el superadministrador de la plataforma»; opcional un `beforeSignIn` para rechazar en el propio login (hoy autentica y cae en la pantalla de suspensión).
 
 ## Notas menores (DOCUMENTAR)
 - El test «sin conexión» de FormRefinanciar no asela que el botón quede deshabilitado (la conducta ya es correcta; solo laguna de aserción).
+
+---
+
+## Modo solo-online (2026-07-23) — decisión y cómo revivir el offline
+
+Decisión: la app opera **solo con internet** por ahora (`MODO_OFFLINE_HABILITADO = false` en
+`src/config/modo.ts`). El código offline (cola de escritura + verificación diferida) no se
+elimina: queda preservado, tipado y con sus tests verdes tras el flag. Motivo y diseño completo
+en `docs/superpowers/specs/2026-07-23-modo-solo-online-design.md`; plan de implementación en
+`docs/superpowers/plans/2026-07-23-modo-solo-online.md`.
+
+Cómo revivir el offline:
+1. Poner `MODO_OFFLINE_HABILITADO = true` en `src/config/modo.ts`.
+2. (Opcional, para offline persistente real entre reinicios de la app) migrar a
+   `@react-native-firebase` con `persistentLocalCache` — ver nota existente arriba sobre caché
+   offline persistente.
