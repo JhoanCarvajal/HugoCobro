@@ -65,10 +65,15 @@ export async function anularMovimientoImpl(
       }
       const totalAbonado = c.totalAbonado + efectos.credito.deltaAbonado;
       const saldoPendiente = c.totalAPagar - totalAbonado;
+      const revive = c.estado === 'PAGADO' && saldoPendiente > 0;
       tx.update(credito.ref, {
         totalAbonado, saldoPendiente,
-        estado: c.estado === 'PAGADO' && saldoPendiente > 0 ? 'ACTIVO' : c.estado,
+        estado: revive ? 'ACTIVO' : c.estado,
       });
+      if (revive && m.clienteId) {
+        tx.update(db.doc(`negocios/${data.negocioId}/clientes/${m.clienteId}`),
+          { creditosActivos: FieldValue.increment(1) });
+      }
     }
   });
   return { anulacionId: anulacionRef.id };
