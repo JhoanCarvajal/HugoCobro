@@ -36,6 +36,7 @@ export default function CuadreScreen() {
   }
   if (!ruta) return <View style={s.centro}><Text style={s.detalle}>Selecciona una ruta en Rutas</Text></View>;
 
+  const esHoy = fecha === hoyISO(negocio?.zonaHoraria);
   const saldoEsperado = ruta.saldoActual; // válido para el cuadre del día en curso
   const diferencia = contado !== null ? contado - saldoEsperado : null;
 
@@ -59,7 +60,7 @@ export default function CuadreScreen() {
       <View style={s.nav}>
         <Button titulo="←" variante="secundario" onPress={() => setFecha(agregarDias(fecha, -1))} />
         <Text style={s.fecha}>{ruta.nombre} · {fecha}</Text>
-        <Button titulo="→" variante="secundario" onPress={() => setFecha(agregarDias(fecha, 1))} />
+        <Button titulo="→" variante="secundario" deshabilitado={esHoy} onPress={() => setFecha(agregarDias(fecha, 1))} />
       </View>
       <Card style={{ marginBottom: theme.spacing(3) }}>
         <Fila etiqueta="Cobrado" valor={resumen.cobrado} />
@@ -68,20 +69,28 @@ export default function CuadreScreen() {
         <Fila etiqueta="Gastado" valor={resumen.gastado} />
         <Fila etiqueta="Retirado" valor={resumen.retirado} />
         <Fila etiqueta="Prestado" valor={resumen.prestado} />
-        <View style={[s.fila, { borderTopWidth: 1, borderColor: theme.colors.borde, paddingTop: theme.spacing(2) }]}>
-          <Text style={s.etiquetaFuerte}>Efectivo esperado</Text><Money valor={saldoEsperado} grande />
-        </View>
+        {esHoy && (
+          <View style={[s.fila, { borderTopWidth: 1, borderColor: theme.colors.borde, paddingTop: theme.spacing(2) }]}>
+            <Text style={s.etiquetaFuerte}>Efectivo esperado</Text><Money valor={saldoEsperado} grande />
+          </View>
+        )}
       </Card>
-      <MoneyInput etiqueta="Efectivo contado" valor={contado} onCambio={setContado} />
-      {diferencia !== null && (
-        <Text style={[s.diferencia, { color: diferencia === 0 ? theme.colors.exito : theme.colors.peligro }]}>
-          Diferencia: {formatearMoneda(diferencia)}{diferencia === 0 ? ' ✓ cuadra' : diferencia > 0 ? ' (sobra)' : ' (falta)'}
-        </Text>
+      {esHoy ? (
+        <>
+          <MoneyInput etiqueta="Efectivo contado" valor={contado} onCambio={setContado} />
+          {diferencia !== null && (
+            <Text style={[s.diferencia, { color: diferencia === 0 ? theme.colors.exito : theme.colors.peligro }]}>
+              Diferencia: {formatearMoneda(diferencia)}{diferencia === 0 ? ' ✓ cuadra' : diferencia > 0 ? ' (sobra)' : ' (falta)'}
+            </Text>
+          )}
+          {!!mensaje && <Text style={s.mensaje}>{mensaje}</Text>}
+          <Button titulo={cuadre ? `Re-cuadrar (hay v${cuadre.version})` : 'Cerrar cuadre'}
+            onPress={() => { void cerrar(); }} cargando={cerrando}
+            deshabilitado={contado === null || !conectado} />
+        </>
+      ) : (
+        <Text style={s.aviso}>Solo el día en curso puede cuadrarse. Estás viendo un día pasado en modo solo lectura.</Text>
       )}
-      {!!mensaje && <Text style={s.mensaje}>{mensaje}</Text>}
-      <Button titulo={cuadre ? `Re-cuadrar (hay v${cuadre.version})` : 'Cerrar cuadre'}
-        onPress={() => { void cerrar(); }} cargando={cerrando}
-        deshabilitado={contado === null || !conectado} />
       {cuadre && (
         <Card style={{ marginTop: theme.spacing(3) }}>
           <Text style={s.detalle}>Cuadre vigente v{cuadre.version} · contado {formatearMoneda(cuadre.efectivoContado)} · diferencia {formatearMoneda(cuadre.diferencia)}</Text>
