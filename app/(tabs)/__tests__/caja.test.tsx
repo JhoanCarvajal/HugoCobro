@@ -92,3 +92,19 @@ it('con el flag en false, un FALLIDO forzado en el store no muestra la tarjeta n
   expect(queryByText(/NO se sincronizó/)).toBeNull();
   expect(queryByText(/por sincronizar/)).toBeNull();
 });
+
+it('durante el envío, Inversión y Retiro también quedan deshabilitados', async () => {
+  let resolverConfirmado!: () => void;
+  mockEncolarMovimientoCaja.mockReturnValue({
+    movId: 'm1', confirmado: new Promise<void>((res) => { resolverConfirmado = res; }),
+  });
+  const { getByText, getByTestId } = await render(<Caja />);
+  await fireEvent.press(getByText('− Gasto'));
+  await fireEvent.changeText(getByTestId('descripcion'), 'combustible');
+  await fireEvent.changeText(getByTestId('money-input'), '5000');
+  await fireEvent.press(getByText('Registrar'));           // enviando = true
+  expect(getByText('+ Inversión')).toBeDisabled();
+  expect(getByText('− Retiro')).toBeDisabled();
+  resolverConfirmado();
+  await waitFor(() => expect(getByText('+ Inversión')).not.toBeDisabled());
+});

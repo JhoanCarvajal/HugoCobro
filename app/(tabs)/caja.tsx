@@ -129,9 +129,9 @@ export default function Caja() {
         <Button titulo="+ Ingreso"
           deshabilitado={(!MODO_OFFLINE_HABILITADO && !conectado) || enviando} onPress={() => setModal('INGRESO')} />
         {tienePermiso(usuario, negocio, 'registrarInversiones') && (
-          <Button titulo="+ Inversión" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('INVERSION')} />)}
+          <Button titulo="+ Inversión" variante="secundario" deshabilitado={(!MODO_OFFLINE_HABILITADO && !conectado) || enviando} onPress={() => setModal('INVERSION')} />)}
         {tienePermiso(usuario, negocio, 'registrarRetiros') && (
-          <Button titulo="− Retiro" variante="secundario" deshabilitado={!conectado} onPress={() => setModal('RETIRO')} />)}
+          <Button titulo="− Retiro" variante="secundario" deshabilitado={(!MODO_OFFLINE_HABILITADO && !conectado) || enviando} onPress={() => setModal('RETIRO')} />)}
       </View>
       {MODO_OFFLINE_HABILITADO && fallidos.map((f) => (
         <Card key={f.movId} style={s.fallido}>
