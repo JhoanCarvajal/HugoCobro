@@ -26,7 +26,7 @@ Crítico/Alto verificados **CONFIRMADO**: BUG-01, BUG-02, BUG-03, BUG-04 (compor
 
 ### BUG-01 — `cliente/[id]` busca el cliente dentro de la ruta seleccionada, no por documento directo: pantalla en blanco permanente, sin botón para volver
 - **Severidad:** Crítico
-- **Estado:** CONFIRMADO
+- **Estado:** CONFIRMADO · **RESUELTO (2026-07-30)** — fix `4eb90ef`, TDD, en rama fix/grupo-alto-critico (pendiente merge/deploy); plan docs/superpowers/plans/2026-07-30-grupo-alto-critico.md
 - **ya_documentado:** no.
 - **Ubicaciones:** `app/cliente/[id].tsx:19-24,38-47`, dependencia `src/features/clientes/useClientesRuta.ts:12-18`.
 - **Descripción:** La pantalla hace `const { clientes } = useClientesRuta(ruta?.id ?? null, 'todos'); const cliente = clientes.find(c => c.id === id); if (!cliente || !usuario?.negocioId) return null;`. Verificado: `useClientesRuta` consulta `where('rutaId','==',rutaId)` sobre la ruta seleccionada en el store global, **no** busca `clientes/{id}` directo, y si `rutaId` es null devuelve `[]`. Por tanto, si `ruta` es null (arranque en frío / restauración de navegación antes de rehidratar la ruta) o si el cliente pertenece a otra ruta, `cliente` queda `undefined` para siempre y la pantalla renderiza `null`: fondo en blanco, sin header (esta ruta está fuera de `(tabs)`/`admin`, el layout raíz usa `<Slot/>`, sin `<Stack>` con flecha de volver), y el JSX de éxito (líneas 38-47) tampoco tiene botón "Cancelar"/"Volver". La pantalla ignora el `cargando` que el hook sí expone (no distingue "cargando" de "no encontrado").
@@ -40,7 +40,7 @@ Crítico/Alto verificados **CONFIRMADO**: BUG-01, BUG-02, BUG-03, BUG-04 (compor
 
 ### BUG-02 — La lista de abonos de un crédito NO se refresca tras cobrar (modo solo-online, el modo de producción actual)
 - **Severidad:** Alto
-- **Estado:** CONFIRMADO (regresión del merge reciente de "modo solo-online")
+- **Estado:** CONFIRMADO (regresión del merge reciente de "modo solo-online") · **RESUELTO (2026-07-30)** — fix `13a2828` (+ `2ab4982` aislamiento del refetch, + `5ba18f9` observabilidad), TDD, en rama fix/grupo-alto-critico (pendiente merge/deploy); plan docs/superpowers/plans/2026-07-30-grupo-alto-critico.md
 - **ya_documentado:** no.
 - **Ubicaciones:** `app/credito/[id].tsx:42-45` (efecto) y `:68-86` (`cobrar()`, rama solo-online); `:100-107` (`anularAbono`, que sí re-consulta). Reportado de forma independiente por los auditores D (#1) y E (#6).
 - **Descripción:** El historial de abonos se carga con `listarAbonosDeCredito` (un `getDocs` puntual, no un listener) dentro de un `useEffect` cuya única dependencia dinámica es `pendientes.length` (línea 45: `[usuario?.negocioId, id, pendientes.length]`). Ese mecanismo fue diseñado para el modo offline, donde `cobrar()` llamaba `usePendientesStore.getState().agregar(...)`/`.retirar(...)` cambiando `pendientes.length`. Con `MODO_OFFLINE_HABILITADO = false` (config vigente, `src/config/modo.ts:7`), la rama online de `cobrar()` (líneas 73-85) **nunca toca `pendientesStore`** — solo hace `await confirmado`. Por tanto `pendientes.length` permanece en 0 y el efecto no se re-ejecuta tras cobrar. El saldo (vía `useCredito` con `onSnapshot`) sí baja en vivo, pero el nuevo abono no aparece en la lista hasta remontar la pantalla.
@@ -49,7 +49,7 @@ Crítico/Alto verificados **CONFIRMADO**: BUG-01, BUG-02, BUG-03, BUG-04 (compor
 
 ### BUG-03 — En Caja, "+ Inversión"/"− Retiro" no se deshabilitan mientras una operación está en curso → doble registro de dinero real
 - **Severidad:** Alto
-- **Estado:** CONFIRMADO
+- **Estado:** CONFIRMADO · **RESUELTO (2026-07-30)** — fix `f529d34`, TDD, en rama fix/grupo-alto-critico (pendiente merge/deploy); plan docs/superpowers/plans/2026-07-30-grupo-alto-critico.md
 - **ya_documentado:** no.
 - **Ubicaciones:** `app/(tabs)/caja.tsx:132,134` (botones) vs `:128,130` (Gasto/Ingreso, que sí llevan `|| enviando`) y `:81-91` (`registrar()`).
 - **Descripción:** Verificado línea por línea: los botones de Gasto (128) e Ingreso (130) usan `deshabilitado={(!MODO_OFFLINE_HABILITADO && !conectado) || enviando}`, pero Inversión (132) y Retiro (134) usan solo `deshabilitado={!conectado}` — **sin `|| enviando`**. `registrar()` cierra el modal de inmediato (`setModal(null)`) antes del `await confirmado`, poniendo `enviando=true`/`false` alrededor del await. Como Inversión/Retiro no consultan `enviando`, quedan activos durante toda la ventana de red. A diferencia de ABONO/anulación, no hay dedup server-side: cada tap crea un `writeBatch` con `increment(-monto)` distinto → dos movimientos reales.
@@ -59,7 +59,7 @@ Crítico/Alto verificados **CONFIRMADO**: BUG-01, BUG-02, BUG-03, BUG-04 (compor
 
 ### BUG-04 — Un `trabajador` asignado a más de una ruta queda atascado en una sola, sin forma de cambiar
 - **Severidad:** Alto (condicionada a que "multi-ruta por trabajador" sea posible/deseado)
-- **Estado:** CONFIRMADO (comportamiento de código); **precondición PLAUSIBLE** (ver dudas)
+- **Estado:** CONFIRMADO (comportamiento de código); **precondición PLAUSIBLE** (ver dudas) · **RESUELTO (2026-07-30)** — fix `f9c3896`, TDD, en rama fix/grupo-alto-critico (pendiente merge/deploy); plan docs/superpowers/plans/2026-07-30-grupo-alto-critico.md
 - **ya_documentado:** no.
 - **Ubicaciones:** `app/(tabs)/_layout.tsx:16-18,22` (auto-selección + pestaña "Rutas" oculta para trabajador), `src/features/rutas/useRutas.ts:14-16` (query no-admin sin `orderBy`).
 - **Descripción:** Verificado: para no-admin, `useRutas` consulta `or(where trabajadorId, where supervisorId)` **sin `orderBy`** (el admin sí tiene `orderBy('nombre')`), orden no determinista. El efecto `if (esTrabajador && rutas.length > 0 && !ruta) seleccionar(rutas[0]);` auto-selecciona la primera y nunca se re-ejecuta (guard `!ruta`). Para el rol `trabajador`, la pestaña "Rutas" (único lugar para elegir ruta manualmente) está oculta (`href: esTrabajador ? null : undefined`). No hay chequeo de unicidad de `trabajadorId` entre rutas en la UI de admin ni en reglas.

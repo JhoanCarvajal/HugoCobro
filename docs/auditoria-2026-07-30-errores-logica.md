@@ -20,7 +20,7 @@ Este informe cubre los defectos cuya naturaleza **primaria** es de **lógica de 
 
 Los 5 hallazgos Alto fueron verificados **CONFIRMADO** contra el código. `ya_documentado`: sí → LOG-01, LOG-04, LOG-06, LOG-11, LOG-13; parcial → LOG-10, LOG-14.
 
-> **Seguimiento (2026-07-30):** de los 5 hallazgos Alto, **LOG-02, LOG-03 y LOG-05 fueron corregidos, verificados con TDD y desplegados** a producción (`hugocobro-42dce`) el mismo día — ver el detalle en cada uno. LOG-01 y LOG-04 se mantienen como decisiones de diseño ya documentadas.
+> **Seguimiento (2026-07-30):** de los 5 hallazgos Alto, **LOG-02, LOG-03 y LOG-05 fueron corregidos, verificados con TDD y desplegados** a producción (`hugocobro-42dce`) el mismo día — ver el detalle en cada uno. **LOG-01 también fue corregido y verificado con TDD**, en la rama `fix/grupo-alto-critico` (pendiente de merge/deploy) — ver el detalle en el hallazgo. LOG-04 se mantiene como decisión de diseño ya documentada.
 
 ---
 
@@ -28,7 +28,7 @@ Los 5 hallazgos Alto fueron verificados **CONFIRMADO** contra el código. `ya_do
 
 ### LOG-01 — El "efectivo esperado / diferencia" del cuadre usa el saldo EN VIVO de la ruta, no el saldo de cierre del día que se cuadra
 - **Severidad:** Alto
-- **Estado:** CONFIRMADO
+- **Estado:** CONFIRMADO · **RESUELTO (2026-07-30)** — fix `b8829e4`, TDD, en rama fix/grupo-alto-critico (pendiente merge/deploy); plan docs/superpowers/plans/2026-07-30-grupo-alto-critico.md
 - **ya_documentado:** sí (`docs/PENDIENTES-FASE-2.md:10` y `:58` — "un re-cuadre de día pasado con movimientos posteriores daría diferencia falsa"). *Nota: el auditor E lo marcó como no-documentado; es incorrecto, sí está documentado.*
 - **Ubicaciones:** `functions/src/handlers/cuadres.ts:30-31` (servidor), `app/(tabs)/cuadre.tsx:39-40,60-62,72,76-80` (UI), contrastado con `app/(tabs)/resumen.tsx` (que sí usa `resumen.saldoFinDia`, el dato correcto por día).
 - **Descripción:** Tanto el servidor (`const saldoEsperado = ruta.data()!.saldoActual;`) como la pantalla (`const saldoEsperado = ruta.saldoActual; // válido para el cuadre del día en curso`) toman el saldo acumulado en vivo de la ruta. Ese contador refleja TODOS los movimientos hasta hoy, no el saldo de cierre del `fechaDia` que se está cuadrando. La UI permite navegar libremente a cualquier fecha pasada con `←`/`→` (`setFecha(agregarDias(fecha, ±1))`) sin restricción ni aviso, mientras las demás cifras (Cobrado/Gastado/…) SÍ están escaladas por día vía `useResumenDia(ruta.id, fecha)`. El dato correcto (`resumen.saldoFinDia`) existe y ya lo consume `resumen.tsx`, pero aquí no se usa.
