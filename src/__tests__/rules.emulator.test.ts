@@ -3,7 +3,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+  collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
@@ -145,6 +145,30 @@ it('operador lee el resumen de su ruta aunque no exista aún; el de otra ruta no
 
 it('abono no supera saldo', async () => {
   await assertFails(setDoc(doc(trab(), `${NEG}/movimientos/m6`), mov({ monto: 50000 })));
+});
+
+it('DESEMBOLSO legítimo: crédito nuevo + desembolso en el mismo batch es permitido', async () => {
+  // admin1() es un actor con crearCreditos; el camino de regla es idéntico para un trabajador con ese permiso.
+  const db = admin1();
+  const batch = writeBatch(db);
+  batch.set(doc(db, `${NEG}/creditos/c2`), {
+    rutaId: 'r1', clienteId: 'cl1', nombreCliente: 'Ana D', montoPrestado: 100000,
+    interesPct: 20, totalAPagar: 120000, numCuotas: 24, valorCuota: 5000,
+    tipoCobro: 'DIARIO', fechaInicio: '2026-07-01', fechaFinEstimada: '2026-07-24',
+    observacion: '', estado: 'ACTIVO', totalAbonado: 0, saldoPendiente: 120000,
+    refinanciaDeId: null, saldoTransferido: null, dineroAdicional: null,
+    refinanciadoPorId: null, creadoEn: 1, creadoPor: 'adm1',
+  });
+  batch.set(doc(db, `${NEG}/movimientos/d1`),
+    mov({ tipo: 'DESEMBOLSO', creditoId: 'c2', clienteId: 'cl1', monto: 100000, registradoPor: 'adm1' }));
+  await assertSucceeds(batch.commit());
+});
+
+it('DESEMBOLSO fantasma: contra un crédito preexistente es rechazado (LOG-03)', async () => {
+  const db = admin1();
+  // c1 ya existe (sembrado), ACTIVO, rutaId r1, montoPrestado 100000. Sin crearlo en el batch.
+  await assertFails(setDoc(doc(db, `${NEG}/movimientos/d2`),
+    mov({ tipo: 'DESEMBOLSO', creditoId: 'c1', clienteId: 'cl1', monto: 100000, registradoPor: 'adm1' })));
 });
 
 it('no se falsifica PAGADO', async () => {
