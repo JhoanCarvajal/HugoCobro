@@ -143,7 +143,8 @@ service cloud.firestore {
                   && credito(negocioId, request.resource.data.creditoId).rutaId == request.resource.data.rutaId
                   && request.resource.data.monto <= credito(negocioId, request.resource.data.creditoId).saldoPendiente))
           && (request.resource.data.tipo != 'DESEMBOLSO'
-              || (creditoDespues(negocioId, request.resource.data.creditoId).estado == 'ACTIVO'
+              || (!exists(/databases/$(database)/documents/negocios/$(negocioId)/creditos/$(request.resource.data.creditoId))
+                  && creditoDespues(negocioId, request.resource.data.creditoId).estado == 'ACTIVO'
                   && creditoDespues(negocioId, request.resource.data.creditoId).rutaId == request.resource.data.rutaId
                   && creditoDespues(negocioId, request.resource.data.creditoId).montoPrestado == request.resource.data.monto));
         allow update, delete: if false; // inmutables; ANULACION solo vía Cloud Function
