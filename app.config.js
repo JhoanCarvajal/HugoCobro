@@ -29,5 +29,11 @@ export default {
       favicon: './assets/favicon.png',
     },
     plugins: ['expo-router'],
+    owner: 'jhoanc',
+    extra: {
+      eas: {
+        projectId: 'fba5ad91-65f7-45b8-9307-b28e68ac0a9a',
+      },
+    },
   },
 };
