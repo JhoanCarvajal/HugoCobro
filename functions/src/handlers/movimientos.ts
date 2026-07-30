@@ -3,11 +3,16 @@ import { efectosAnulacion } from '../logic/anulacion';
 import { esNegocioVigente } from '../logic/vigencia';
 import type { Caller } from '../tipos';
 
+export function exigirPertenencia(caller: Caller, negocioId: string): void {
+  if (caller.rol === 'superadmin') return;
+  if (caller.negocioId !== negocioId) throw new Error('No perteneces a este negocio');
+}
+
 export async function puedeOperar(
   db: Firestore, caller: Caller, negocioId: string, rutaId: string, permisoMatriz: string,
 ): Promise<void> {
+  exigirPertenencia(caller, negocioId);
   if (caller.rol === 'superadmin') return;
-  if (caller.negocioId !== negocioId) throw new Error('No perteneces a este negocio');
   const negocio = await db.doc(`negocios/${negocioId}`).get();
   if (!esNegocioVigente(negocio.data(), Date.now())) throw new Error('La suscripción del negocio está vencida');
   if (caller.rol === 'admin') return;
@@ -25,6 +30,7 @@ export async function anularMovimientoImpl(
 ): Promise<{ anulacionId: string }> {
   const { db } = deps;
   if (!data.motivo?.trim()) throw new Error('El motivo es obligatorio');
+  exigirPertenencia(caller, data.negocioId);
   const movRef = db.doc(`negocios/${data.negocioId}/movimientos/${data.movimientoId}`);
   const previo = await movRef.get();
   if (!previo.exists) throw new Error('El movimiento no existe');

@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { calcularRefinanciacion } from '../logic/calculos';
 import type { Caller, TipoCobro } from '../tipos';
-import { puedeOperar } from './movimientos';
+import { exigirPertenencia, puedeOperar } from './movimientos';
 
 export async function refinanciarCreditoImpl(
   deps: { db: Firestore },
@@ -12,6 +12,7 @@ export async function refinanciarCreditoImpl(
   caller: Caller,
 ): Promise<{ creditoNuevoId: string }> {
   const { db } = deps;
+  exigirPertenencia(caller, data.negocioId);
   const viejoRef = db.doc(`negocios/${data.negocioId}/creditos/${data.creditoId}`);
   const previo = await viejoRef.get();
   if (!previo.exists) throw new Error('El crédito no existe');

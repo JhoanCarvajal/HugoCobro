@@ -118,6 +118,25 @@ it('anular el abono final revive el crédito y restaura creditosActivos del clie
   expect(cli.creditosActivos).toBe(1);
 });
 
+it('anular con negocioId ajeno no revela existencia del movimiento (LOG-05)', async () => {
+  const AJENO = { uid: 'z1', rol: 'admin' as const, negocioId: 'otro' };
+  // Exista (ab1) o no (no-existe) el movimiento, el error debe ser el MISMO (pertenencia).
+  await expect(anularMovimientoImpl({ db },
+    { negocioId: 'nop', movimientoId: 'ab1', motivo: 'x' }, AJENO)).rejects.toThrow(/no perteneces/i);
+  await expect(anularMovimientoImpl({ db },
+    { negocioId: 'nop', movimientoId: 'no-existe', motivo: 'x' }, AJENO)).rejects.toThrow(/no perteneces/i);
+});
+
+it('refinanciar con negocioId ajeno no revela existencia del crédito (LOG-05)', async () => {
+  const AJENO = { uid: 'z1', rol: 'admin' as const, negocioId: 'otro' };
+  const base = { interesPct: 20, numCuotas: 12, tipoCobro: 'DIARIO' as const,
+    fechaInicio: '2026-08-01', dineroAdicional: 0 };
+  await expect(refinanciarCreditoImpl({ db },
+    { negocioId: 'nop', creditoId: 'c1', ...base }, AJENO)).rejects.toThrow(/no perteneces/i);
+  await expect(refinanciarCreditoImpl({ db },
+    { negocioId: 'nop', creditoId: 'no-existe', ...base }, AJENO)).rejects.toThrow(/no perteneces/i);
+});
+
 // ÚLTIMO test del bloque: vence el negocio DESPUÉS de sembrar, para no afectar los tests previos
 // (que dependen de que 'nop' esté vigente).
 it('operar en negocio VENCIDO es rechazado por vigencia (admin, supervisor, trabajador)', async () => {
