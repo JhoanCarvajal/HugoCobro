@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MODO_OFFLINE_HABILITADO } from '../../src/config/modo';
 import { ModalAnular } from '../../src/components/ModalAnular';
 import { ModalCobrar } from '../../src/components/ModalCobrar';
 import { FormRefinanciar } from '../../src/components/FormRefinanciar';
@@ -33,6 +34,7 @@ export default function DetalleCredito() {
   const [refinanciando, setRefinanciando] = useState(false);
   const [guardandoRef, setGuardandoRef] = useState(false);
   const [anulandoAbono, setAnulandoAbono] = useState<Movimiento | null>(null);
+  const [cobrando, setCobrando] = useState(false);
   const pendientes = usePendientesStore((s) => s.pendientes);
   const puedeRefinanciar = tienePermiso(usuario, negocio, 'refinanciarCreditos');
   const puedeAnular = tienePermiso(usuario, negocio, 'anularMovimientos');
@@ -46,20 +48,41 @@ export default function DetalleCredito() {
   // saldoPendiente ya refleja los abonos encolados vía latency compensation
   const tope = credito.saldoPendiente;
 
-  function cobrar(monto: number) {
-    const { movId, confirmado } = encolarAbono(db, {
-      negocioId: usuario!.negocioId!, credito: credito!, monto,
-      uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
-    });
-    usePendientesStore.getState().agregar({
-      movId, uid: usuario!.uid, tipo: 'ABONO', monto, etiqueta: `Abono ${credito!.nombreCliente}`,
-      negocioId: usuario!.negocioId!, rutaId: credito!.rutaId, creditoId: credito!.id,
-      capturadoEn: Date.now(),
-    });
-    confirmado
-      .then(() => usePendientesStore.getState().retirar(movId))
-      .catch(() => usePendientesStore.getState().marcarFallido(movId));
+  async function cobrar(monto: number) {
+    if (MODO_OFFLINE_HABILITADO) {
+      const { movId, confirmado } = encolarAbono(db, {
+        negocioId: usuario!.negocioId!, credito: credito!, monto,
+        uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
+      });
+      usePendientesStore.getState().agregar({
+        movId, uid: usuario!.uid, tipo: 'ABONO', monto, etiqueta: `Abono ${credito!.nombreCliente}`,
+        negocioId: usuario!.negocioId!, rutaId: credito!.rutaId, creditoId: credito!.id,
+        capturadoEn: Date.now(),
+      });
+      confirmado
+        .then(() => usePendientesStore.getState().retirar(movId))
+        .catch(() => usePendientesStore.getState().marcarFallido(movId));
+      setModal(false);
+      return;
+    }
+    // Modo solo-online: fail-fast por conectividad, sin pendientesStore.
+    if (!conectado) {
+      Alert.alert('Necesitas conexión', 'No hay conexión a internet, intenta de nuevo cuando se restablezca');
+      return;
+    }
     setModal(false);
+    setCobrando(true);
+    try {
+      const { confirmado } = encolarAbono(db, {
+        negocioId: usuario!.negocioId!, credito: credito!, monto,
+        uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
+      });
+      await confirmado;
+    } catch (e) {
+      Alert.alert('No se registró el abono', (e as Error).message);
+    } finally {
+      setCobrando(false);
+    }
   }
 
   async function hacerRefinanciar(datos: { interesPct: number; numCuotas: number;
@@ -101,7 +124,8 @@ export default function DetalleCredito() {
         </View>
         {credito.estado !== 'ACTIVO' && <Badge texto={credito.estado} tono="neutro" />}
         <Button titulo={`Cobrar (cuota ${formatearMoneda(credito.valorCuota)})`}
-          onPress={() => setModal(true)} deshabilitado={credito.estado !== 'ACTIVO' || tope <= 0} />
+          onPress={() => setModal(true)}
+          deshabilitado={credito.estado !== 'ACTIVO' || tope <= 0 || (!MODO_OFFLINE_HABILITADO && !conectado) || cobrando} />
         {puedeRefinanciar && credito.estado === 'ACTIVO' && credito.saldoPendiente > 0 && (
           <Button titulo="Refinanciar" variante="secundario" onPress={() => setRefinanciando(true)} />
         )}
