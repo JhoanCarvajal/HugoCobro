@@ -36,6 +36,7 @@ const mockCredito = {
 beforeEach(() => {
   mockUseConectividad.mockReturnValue(true);
   mockEncolarAbono.mockReset();
+  mockListarAbonosDeCredito.mockClear();
   usePendientesStore.setState({ pendientes: [] });
   useSessionStore.setState({
     usuario: { uid: 'u1', negocioId: 'n1', rol: 'admin' } as never,
@@ -77,6 +78,19 @@ it('con conexión, si el commit es rechazado, muestra el motivo', async () => {
   await fireEvent.press(getByText('Cobrar'));
   await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('No se registró el abono', 'saldo cambió'));
   expect(usePendientesStore.getState().pendientes).toHaveLength(0);
+});
+
+it('con conexión, tras cobrar refresca la lista de abonos', async () => {
+  let resolverConfirmado!: () => void;
+  mockEncolarAbono.mockReturnValue({
+    movId: 'a1', confirmado: new Promise<void>((res) => { resolverConfirmado = res; }),
+  });
+  const { getByText } = await render(<DetalleCredito />);
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(1)); // carga inicial
+  await fireEvent.press(getByText(/Cobrar \(cuota/));
+  await fireEvent.press(getByText('Cobrar'));
+  resolverConfirmado();
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(2)); // refetch tras cobrar
 });
 
 it('con el flag en false, un pendiente forzado del mismo crédito no muestra el header', async () => {
