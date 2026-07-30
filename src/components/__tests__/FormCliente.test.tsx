@@ -19,6 +19,10 @@ it('valida campos obligatorios y entrega datos parseados', async () => {
 });
 
 it('sin conexión no permite guardar', async () => {
-  const { getByText } = await render(<FormCliente conectado={false} guardando={false} onGuardar={jest.fn()} />);
+  const onGuardar = jest.fn();
+  const { getByText } = await render(
+    <FormCliente conectado={false} guardando={false} onGuardar={onGuardar} />);
   expect(getByText('Necesitas conexión')).toBeTruthy();
+  await fireEvent.press(getByText('Guardar'));
+  expect(onGuardar).not.toHaveBeenCalled();
 });
