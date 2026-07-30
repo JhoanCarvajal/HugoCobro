@@ -20,6 +20,8 @@ Este informe cubre los defectos cuya naturaleza **primaria** es de **lógica de 
 
 Los 5 hallazgos Alto fueron verificados **CONFIRMADO** contra el código. `ya_documentado`: sí → LOG-01, LOG-04, LOG-06, LOG-11, LOG-13; parcial → LOG-10, LOG-14.
 
+> **Seguimiento (2026-07-30):** de los 5 hallazgos Alto, **LOG-02, LOG-03 y LOG-05 fueron corregidos, verificados con TDD y desplegados** a producción (`hugocobro-42dce`) el mismo día — ver el detalle en cada uno. LOG-01 y LOG-04 se mantienen como decisiones de diseño ya documentadas.
+
 ---
 
 ## Hallazgos Alto
@@ -36,7 +38,7 @@ Los 5 hallazgos Alto fueron verificados **CONFIRMADO** contra el código. `ya_do
 
 ### LOG-02 — Al anular el abono que había marcado un crédito como PAGADO, no se restaura `clientes.creditosActivos`
 - **Severidad:** Alto
-- **Estado:** CONFIRMADO
+- **Estado:** CONFIRMADO · **RESUELTO (2026-07-30)** — fix `7192d30` (TDD en `operaciones.emulator.test.ts`), merge `19d9e6c`, desplegado a `hugocobro-42dce`; plan `docs/superpowers/plans/2026-07-30-log02-restaurar-creditosactivos.md`.
 - **ya_documentado:** no.
 - **Ubicaciones:** `functions/src/handlers/movimientos.ts:61-72` (`anularMovimientoImpl`) vs `functions/src/handlers/derivados.ts:33-38` (`procesarMovimientoImpl`).
 - **Descripción:** Cuando un ABONO deja `saldoPendiente == 0`, el trigger pone el crédito en `PAGADO` y hace `clientes.creditosActivos -= 1` (derivados.ts:34-38). Si ese abono se anula después, `anularMovimientoImpl` revierte `totalAbonado`/`saldoPendiente` y regresa el crédito a `ACTIVO` (`estado: c.estado === 'PAGADO' && saldoPendiente > 0 ? 'ACTIVO' : c.estado`, línea 70), pero **no vuelve a incrementar `clientes.creditosActivos`**. El contador del cliente queda subestimado en 1 de forma permanente.
@@ -45,7 +47,7 @@ Los 5 hallazgos Alto fueron verificados **CONFIRMADO** contra el código. `ya_do
 
 ### LOG-03 — La creación de un movimiento `DESEMBOLSO` no exige que el crédito referenciado sea nuevo: permite desembolsos falsos contra un crédito ya existente
 - **Severidad:** Alto
-- **Estado:** CONFIRMADO
+- **Estado:** CONFIRMADO · **RESUELTO (2026-07-30)** — fix `064a952` (TDD en `rules.emulator.test.ts`), merge `b93dd74`, desplegado a `hugocobro-42dce`; plan `docs/superpowers/plans/2026-07-30-log03-desembolso-credito-nuevo.md`.
 - **ya_documentado:** no.
 - **Ubicaciones:** `firestore.rules:145-148` (validación), `firestore.rules:44-46` (helper `creditoDespues` = `getAfter`).
 - **Descripción:** La regla valida el crédito con `creditoDespues()` (verificado: usa `getAfter`, estado **después** de la escritura) exigiendo `estado == 'ACTIVO' && rutaId == data.rutaId && montoPrestado == data.monto`, pero **nunca comprueba que el crédito no existiera antes** (no hay `!exists(...)`). El flujo legítimo crea crédito+desembolso en la misma transacción, así que `creditoDespues` coincide; pero la regla también se satisface si el crédito **ya existía**, sigue ACTIVO, con misma `rutaId` y mismo `montoPrestado` — sin crear ningún crédito nuevo.
@@ -64,7 +66,7 @@ Los 5 hallazgos Alto fueron verificados **CONFIRMADO** contra el código. `ya_do
 
 ### LOG-05 — Oráculo de existencia cross-tenant: las CFs leen el documento (Admin SDK) y lanzan "no existe" ANTES de autorizar la pertenencia al negocio
 - **Severidad:** Alto (con salvedad de explotabilidad práctica limitada, ver abajo)
-- **Estado:** CONFIRMADO
+- **Estado:** CONFIRMADO · **RESUELTO (2026-07-30)** — fixes `cca1b86` (anular/refinanciar) + `dd30610` (editarUsuario), merge `a93aa3d`, desplegado a `hugocobro-42dce`; plan `docs/superpowers/plans/2026-07-30-log05-oraculo-existencia-cross-tenant.md`.
 - **ya_documentado:** no.
 - **Ubicaciones:** `functions/src/handlers/creditos.ts:16-18` (`refinanciarCreditoImpl`), `functions/src/handlers/movimientos.ts:29-31` (`anularMovimientoImpl`), `functions/src/handlers/usuarios.ts:54-59` (`editarUsuarioImpl`).
 - **Descripción:** En los tres handlers, el código hace `ref.get()` con Admin SDK (que ignora `firestore.rules`) y lanza `'... no existe'` **antes** de comprobar `caller.negocioId === data.negocioId` (que vive dentro de `puedeOperar`, movimientos.ts:10, o en el chequeo de `objetivo.negocioId` en editarUsuario). Esto produce dos mensajes distintos y observables según el caso: `"El crédito/movimiento/usuario no existe"` vs `"No perteneces a este negocio"` / `"El usuario no pertenece a tu negocio"`.
