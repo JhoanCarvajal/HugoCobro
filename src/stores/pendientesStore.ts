@@ -1,3 +1,5 @@
+// Parte del modo offline (deshabilitado por MODO_OFFLINE_HABILITADO). No se usa en producción
+// hoy; ver docs/superpowers/specs/2026-07-23-modo-solo-online-design.md.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';

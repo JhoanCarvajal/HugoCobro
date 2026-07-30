@@ -12,6 +12,7 @@ jest.mock('firebase/firestore', () => ({
   }),
   doc: jest.fn((_db, ...partes: string[]) => ({ id: partes[partes.length - 1] })),
 }));
+jest.mock('../../../config/modo', () => ({ MODO_OFFLINE_HABILITADO: true }));
 jest.mock('../useConectividad', () => ({ useConectividad: () => true }));
 jest.mock('../../../lib/firebase', () => ({ db: {} }));
 
