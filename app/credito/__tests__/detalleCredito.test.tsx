@@ -44,6 +44,10 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 it('sin conexión no permite abonar', async () => {
   mockUseConectividad.mockReturnValue(false);
   const { getByText, queryByText } = await render(<DetalleCredito />);

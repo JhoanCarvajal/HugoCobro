@@ -80,8 +80,9 @@ export default function DetalleCredito() {
       await confirmado;
       try {
         setAbonos(await listarAbonosDeCredito(db, usuario!.negocioId!, credito!.id));
-      } catch {
+      } catch (e) {
         // El abono ya se registró; si el refresco de la lista falla, se corrige al re-montar la pantalla.
+        console.warn('No se pudo refrescar la lista de abonos tras cobrar', e);
       }
     } catch (e) {
       Alert.alert('No se registró el abono', (e as Error).message);
