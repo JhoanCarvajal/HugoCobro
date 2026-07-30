@@ -93,6 +93,27 @@ it('con conexión, tras cobrar refresca la lista de abonos', async () => {
   await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(2)); // refetch tras cobrar
 });
 
+it('con conexión, si el commit tiene éxito pero el refetch falla, no muestra "No se registró el abono"', async () => {
+  let resolverConfirmado!: () => void;
+  mockEncolarAbono.mockReturnValue({
+    movId: 'a3', confirmado: new Promise<void>((res) => { resolverConfirmado = res; }),
+  });
+  mockListarAbonosDeCredito
+    .mockResolvedValueOnce([]) // carga inicial
+    .mockRejectedValueOnce(new Error('sin conexión')); // refetch tras cobrar
+  // jest.spyOn no se restaura entre tests en este archivo, así que reutiliza el mismo mock
+  // acumulado; se limpia el historial para no arrastrar llamadas de tests previos.
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  alertSpy.mockClear();
+  const { getByText } = await render(<DetalleCredito />);
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(1));
+  await fireEvent.press(getByText(/Cobrar \(cuota/));
+  await fireEvent.press(getByText('Cobrar'));
+  resolverConfirmado();
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(2));
+  expect(alertSpy).not.toHaveBeenCalledWith('No se registró el abono', expect.anything());
+});
+
 it('con el flag en false, un pendiente forzado del mismo crédito no muestra el header', async () => {
   usePendientesStore.setState({
     pendientes: [{ movId: 'p9', uid: 'u1', tipo: 'ABONO', monto: 100, etiqueta: 'x',

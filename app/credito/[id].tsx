@@ -78,7 +78,11 @@ export default function DetalleCredito() {
         uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
       });
       await confirmado;
-      setAbonos(await listarAbonosDeCredito(db, usuario!.negocioId!, credito!.id));
+      try {
+        setAbonos(await listarAbonosDeCredito(db, usuario!.negocioId!, credito!.id));
+      } catch {
+        // El abono ya se registró; si el refresco de la lista falla, se corrige al re-montar la pantalla.
+      }
     } catch (e) {
       Alert.alert('No se registró el abono', (e as Error).message);
     } finally {
