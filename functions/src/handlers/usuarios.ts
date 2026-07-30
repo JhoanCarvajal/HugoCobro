@@ -52,11 +52,12 @@ export async function editarUsuarioImpl(
   if (data.rol === undefined && data.activo === undefined) throw new Error('Nada que editar');
 
   const snap = await deps.db.doc(`usuarios/${data.uid}`).get();
-  if (!snap.exists) throw new Error('El usuario no existe');
-  const objetivo = snap.data()!;
-  if (caller.rol === 'admin' && objetivo.negocioId !== caller.negocioId) {
-    throw new Error('El usuario no pertenece a tu negocio');
+  const objetivo = snap.exists ? snap.data()! : null;
+  // Para el admin, "no existe" y "otro negocio" deben ser indistinguibles (evita oráculo cross-tenant, LOG-05).
+  if (caller.rol === 'admin' && (!objetivo || objetivo.negocioId !== caller.negocioId)) {
+    throw new Error('El usuario no existe o no pertenece a tu negocio');
   }
+  if (!objetivo) throw new Error('El usuario no existe');
   if (objetivo.rol !== 'supervisor' && objetivo.rol !== 'trabajador') {
     throw new Error('Solo se pueden editar supervisores y trabajadores');
   }

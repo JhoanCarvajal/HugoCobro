@@ -89,6 +89,19 @@ describe('editarUsuarioImpl', () => {
     await expect(editarUsuarioImpl(deps, { uid, activo: false },
       { uid: 't1', rol: 'trabajador', negocioId: 'n1' })).rejects.toThrow(/autorizado/i);
   });
+
+  it('editar usuario ajeno no revela existencia: mismo error exista o no el uid (LOG-05)', async () => {
+    // usuario real de OTRO negocio (n2)
+    const ajeno = await deps.auth.createUser({ email: `oraculo-${Date.now()}@test.com`, password: 'clave12345' });
+    await deps.db.doc(`usuarios/${ajeno.uid}`).set({ nombre: 'X', apellido: 'Y', telefono: '', documento: '',
+      rol: 'trabajador', negocioId: 'n2', activo: true, creadoEn: 1, creadoPor: 'seed' });
+    const errAjeno = await editarUsuarioImpl(deps, { uid: ajeno.uid, activo: false }, ADMIN)
+      .then(() => null, (e) => e.message);
+    const errInexistente = await editarUsuarioImpl(deps, { uid: 'uid-inexistente-xyz', activo: false }, ADMIN)
+      .then(() => null, (e) => e.message);
+    expect(errAjeno).toBe(errInexistente);            // indistinguibles
+    expect(errAjeno).toMatch(/no existe o no pertenece/i);
+  });
 });
 
 describe('vigencia: negocio vencido bloquea crear/editar usuario (admin)', () => {
