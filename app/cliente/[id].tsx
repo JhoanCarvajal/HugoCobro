@@ -1,13 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { FormCliente } from '../../src/components/FormCliente';
 import { Button } from '../../src/components/ui/Button';
 import { editarCliente } from '../../src/features/clientes/clientesService';
-import { useClientesRuta } from '../../src/features/clientes/useClientesRuta';
+import { useCliente } from '../../src/features/clientes/useCliente';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { db } from '../../src/lib/firebase';
-import { useRutaStore } from '../../src/stores/rutaStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
 import { theme } from '../../src/theme';
 import type { NuevoCliente } from '../../src/features/clientes/clientesSchema';
@@ -16,12 +15,28 @@ export default function EditarCliente() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const usuario = useSessionStore((s) => s.usuario);
-  const ruta = useRutaStore((s) => s.ruta);
   const conectado = useConectividad();
   const [guardando, setGuardando] = useState(false);
-  const { clientes } = useClientesRuta(ruta?.id ?? null, 'todos');
-  const cliente = clientes.find((c) => c.id === id);
-  if (!cliente || !usuario?.negocioId) return null;
+  const { cliente, cargando } = useCliente(id ?? null);
+
+  if (!usuario?.negocioId) return null;
+  if (cargando) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.fondo }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  if (!cliente) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: theme.spacing(4), backgroundColor: theme.colors.fondo }}>
+        <Text style={{ color: theme.colors.texto, marginBottom: theme.spacing(3), textAlign: 'center' }}>
+          No se encontró el cliente.
+        </Text>
+        <Button titulo="Volver" onPress={() => router.back()} />
+      </View>
+    );
+  }
 
   async function guardar(datos: NuevoCliente, activo: boolean) {
     setGuardando(true);
