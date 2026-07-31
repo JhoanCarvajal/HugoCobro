@@ -7,5 +7,5 @@ export const theme = {
   spacing: (n: number) => n * 4,
   radius: { sm: 8, md: 12, lg: 16 },
   fontSize: { xs: 12, sm: 14, md: 16, lg: 20, xl: 26 },
-  iconSize: { sm: 16, md: 20, lg: 24 },
+  iconSize: { sm: 16, md: 20, lg: 24, xl: 48 },
 };
