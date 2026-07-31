@@ -12,3 +12,11 @@ it('exige descripción y monto', async () => {
   await fireEvent.press(getByText('Registrar'));
   expect(onRegistrar).toHaveBeenCalledWith(10000, 'gasolina');
 });
+
+it('con enviando no permite registrar de nuevo', async () => {
+  const onRegistrar = jest.fn();
+  const { queryByText } = await render(
+    <ModalMovimiento visible titulo="Registrar gasto" onRegistrar={onRegistrar} onCerrar={() => {}} enviando />);
+  expect(queryByText('Registrar')).toBeNull();
+  expect(onRegistrar).not.toHaveBeenCalled();
+});

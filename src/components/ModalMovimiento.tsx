@@ -8,6 +8,7 @@ import { TextField } from './ui/TextField';
 export function ModalMovimiento(p: {
   visible: boolean; titulo: string;
   onRegistrar: (monto: number, descripcion: string) => void; onCerrar: () => void;
+  enviando?: boolean;
 }) {
   const [monto, setMonto] = useState<number | null>(null);
   const [descripcion, setDescripcion] = useState('');
@@ -15,6 +16,7 @@ export function ModalMovimiento(p: {
   useEffect(() => { if (p.visible) { setMonto(null); setDescripcion(''); setError(''); } }, [p.visible]);
 
   function registrar() {
+    if (p.enviando) return;
     if (!monto || monto <= 0) { setError('Ingresa el monto'); return; }
     if (!descripcion.trim()) { setError('La descripción es obligatoria'); return; }
     p.onRegistrar(monto, descripcion.trim());
@@ -28,8 +30,9 @@ export function ModalMovimiento(p: {
           <MoneyInput etiqueta="Monto" valor={monto} onCambio={setMonto} />
           <TextField etiqueta="Descripción" testID="descripcion" value={descripcion} onChangeText={setDescripcion} />
           {!!error && <Text style={s.error}>{error}</Text>}
-          <Button titulo="Registrar" onPress={registrar} />
-          <Button titulo="Cancelar" variante="secundario" onPress={p.onCerrar} />
+          <Button titulo="Registrar" icono="agregar" onPress={registrar}
+            deshabilitado={p.enviando} cargando={p.enviando} />
+          <Button titulo="Cancelar" variante="secundario" onPress={p.onCerrar} deshabilitado={p.enviando} />
         </View>
       </View>
     </Modal>

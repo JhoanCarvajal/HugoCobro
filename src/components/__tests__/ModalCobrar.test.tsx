@@ -21,3 +21,11 @@ it('bloquea montos por encima del tope', async () => {
   await fireEvent.press(getByText('Cobrar'));
   expect(onCobrar).not.toHaveBeenCalled();
 });
+
+it('con enviando no dispara onCobrar y oculta el título del botón', async () => {
+  const onCobrar = jest.fn();
+  const { queryByText } = await render(
+    <ModalCobrar visible credito={credito} tope={105000} onCobrar={onCobrar} onCerrar={() => {}} enviando />);
+  expect(queryByText('Cobrar')).toBeNull(); // reemplazado por spinner
+  expect(onCobrar).not.toHaveBeenCalled();
+});

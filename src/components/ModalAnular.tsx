@@ -7,12 +7,14 @@ import { TextField } from './ui/TextField';
 export function ModalAnular(p: {
   visible: boolean; etiqueta: string;
   onAnular: (motivo: string) => void; onCerrar: () => void;
+  enviando?: boolean;
 }) {
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   useEffect(() => { if (p.visible) { setMotivo(''); setError(''); } }, [p.visible]);
 
   function anular() {
+    if (p.enviando) return;
     if (!motivo.trim()) { setError('El motivo es obligatorio'); return; }
     p.onAnular(motivo.trim());
   }
@@ -25,8 +27,9 @@ export function ModalAnular(p: {
           <Text style={s.detalle}>{p.etiqueta}</Text>
           <TextField etiqueta="Motivo" testID="motivo" value={motivo} onChangeText={setMotivo} />
           {!!error && <Text style={s.error}>{error}</Text>}
-          <Button titulo="Anular" variante="peligro" onPress={anular} />
-          <Button titulo="Cancelar" variante="secundario" onPress={p.onCerrar} />
+          <Button titulo="Anular" variante="peligro" icono="anular" onPress={anular}
+            deshabilitado={p.enviando} cargando={p.enviando} />
+          <Button titulo="Cancelar" variante="secundario" onPress={p.onCerrar} deshabilitado={p.enviando} />
         </View>
       </View>
     </Modal>

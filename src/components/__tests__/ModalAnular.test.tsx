@@ -11,3 +11,11 @@ it('exige motivo antes de anular', async () => {
   await fireEvent.press(getByText('Anular'));
   expect(onAnular).toHaveBeenCalledWith('error de digitación');
 });
+
+it('con enviando no permite anular de nuevo', async () => {
+  const onAnular = jest.fn();
+  const { queryByText } = await render(
+    <ModalAnular visible etiqueta="GASTO · gasolina" onAnular={onAnular} onCerrar={() => {}} enviando />);
+  expect(queryByText('Anular')).toBeNull();
+  expect(onAnular).not.toHaveBeenCalled();
+});

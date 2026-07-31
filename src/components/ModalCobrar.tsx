@@ -8,6 +8,7 @@ import { MoneyInput } from './ui/MoneyInput';
 export function ModalCobrar(p: {
   visible: boolean; credito: Credito; tope: number;
   onCobrar: (monto: number) => void; onCerrar: () => void;
+  enviando?: boolean;
 }) {
   const [monto, setMonto] = useState<number | null>(null);
   useEffect(() => {
@@ -23,8 +24,10 @@ export function ModalCobrar(p: {
         <View style={s.hoja}>
           <Text style={s.titulo}>Cobrar a {p.credito.nombreCliente}</Text>
           <MoneyInput etiqueta={`Monto (máx. disponible ${p.tope})`} valor={monto} onCambio={setMonto} error={error} />
-          <Button titulo="Cobrar" onPress={() => { if (!invalido) p.onCobrar(monto!); }} deshabilitado={invalido} />
-          <Button titulo="Cancelar" variante="secundario" onPress={p.onCerrar} />
+          <Button titulo="Cobrar" icono="cobrar"
+            onPress={() => { if (!invalido && !p.enviando) p.onCobrar(monto!); }}
+            deshabilitado={invalido || p.enviando} cargando={p.enviando} />
+          <Button titulo="Cancelar" variante="secundario" onPress={p.onCerrar} deshabilitado={p.enviando} />
         </View>
       </View>
     </Modal>
