@@ -72,7 +72,7 @@ export default function Caja() {
           .catch(() => usePendientesStore.getState().marcarFallido(movId));
       } else {
         // INVERSION/RETIRO no entran a pendientesStore (sin red de verificación): feedback directo si falla.
-        void confirmado.catch(() => usePendientesStore.getState().marcarFallido(movId));
+        void confirmado.catch(() => toast.error('No se registró el movimiento, intenta de nuevo'));
       }
       setModal(null);
       return;
