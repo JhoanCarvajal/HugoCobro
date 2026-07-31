@@ -8,16 +8,17 @@ export interface EmptyStateProps {
   icono: NombreIcono;
   titulo: string;
   descripcion?: string;
-  ctaTitulo?: string;
-  ctaOnPress?: () => void;
+  accion?: {
+    titulo: string;
+    onPress: () => void;
+  };
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
   icono,
   titulo,
   descripcion,
-  ctaTitulo,
-  ctaOnPress,
+  accion,
 }) => {
   return (
     <View
@@ -58,11 +59,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           {descripcion}
         </Text>
       )}
-      {ctaTitulo && ctaOnPress && (
+      {accion && (
         <View style={{ marginTop: theme.spacing(6), width: '100%' }}>
           <Button
-            titulo={ctaTitulo}
-            onPress={ctaOnPress}
+            titulo={accion.titulo}
+            onPress={accion.onPress}
+            icono="agregar"
           />
         </View>
       )}

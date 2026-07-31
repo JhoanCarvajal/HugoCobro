@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { EmptyState } from '../EmptyState';
-import { theme } from '../../../theme';
 
 describe('EmptyState', () => {
   it('debería renderizar con título e icono obligatorios', async () => {
@@ -32,8 +31,7 @@ describe('EmptyState', () => {
       <EmptyState
         icono="perfil"
         titulo="Sin datos"
-        ctaTitulo="Crear nuevo"
-        ctaOnPress={onPress}
+        accion={{ titulo: 'Crear nuevo', onPress }}
       />
     );
 
@@ -41,14 +39,13 @@ describe('EmptyState', () => {
     expect(getByText('Crear nuevo')).toBeTruthy();
   });
 
-  it('debería llamar a ctaOnPress cuando se presiona el botón', async () => {
+  it('debería llamar a onPress cuando se presiona el botón', async () => {
     const onPress = jest.fn();
     const { getByText } = await render(
       <EmptyState
         icono="perfil"
         titulo="Sin datos"
-        ctaTitulo="Crear nuevo"
-        ctaOnPress={onPress}
+        accion={{ titulo: 'Crear nuevo', onPress }}
       />
     );
 
@@ -67,13 +64,14 @@ describe('EmptyState', () => {
     expect(icon).toBeTruthy();
   });
 
-  it('debería no renderizar botón si ctaTitulo no se proporciona', async () => {
+  it('debería no renderizar botón si accion no se proporciona', async () => {
     const { queryByText } = await render(
       <EmptyState icono="perfil" titulo="Sin datos" />
     );
 
     // The title is always rendered, but no CTA button should exist
     expect(queryByText('Sin datos')).toBeTruthy();
+    expect(queryByText('Crear nuevo')).toBeNull();
   });
 
   it('debería aplicar testID al contenedor principal', async () => {
