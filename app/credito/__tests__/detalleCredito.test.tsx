@@ -6,6 +6,7 @@ import { usePendientesStore } from '../../../src/stores/pendientesStore';
 const mockUseConectividad = jest.fn(() => true);
 const mockEncolarAbono = jest.fn();
 const mockListarAbonosDeCredito = jest.fn((..._args: unknown[]) => Promise.resolve([]));
+const mockAnularMovimiento = jest.fn();
 const mockToastError = jest.fn();
 const mockToastExito = jest.fn();
 
@@ -25,6 +26,10 @@ jest.mock('../../../src/features/movimientos/movimientosService', () => ({
   encolarAbono: (...args: unknown[]) => mockEncolarAbono(...args),
   listarAbonosDeCredito: (...args: unknown[]) => mockListarAbonosDeCredito(...args),
 }));
+jest.mock('../../../src/features/operaciones/operacionesService', () => ({
+  anularMovimiento: (...args: unknown[]) => mockAnularMovimiento(...args),
+  refinanciarCredito: jest.fn(),
+}));
 jest.mock('../../../src/stores/toastStore', () => ({
   toast: { error: (m: string) => mockToastError(m), exito: (m: string) => mockToastExito(m), info: jest.fn() },
   useToastStore: Object.assign(jest.fn(() => ({})), { getState: () => ({ mostrar: jest.fn(), ocultar: jest.fn() }) }),
@@ -38,10 +43,17 @@ const mockCredito = {
   dineroAdicional: null, refinanciadoPorId: null, creadoEn: 1, creadoPor: 'adm1',
 } as never;
 
+const mockAbono = {
+  id: 'm1', negocioId: 'n1', rutaId: 'r1', creditoId: 'c1', clienteId: 'cl1',
+  tipo: 'ABONO', monto: 5000, fecha: 1, fechaDia: '2026-07-15', descripcion: '',
+  registradoPor: 'u1', estado: 'VIGENTE', anulaMovimientoId: null, creadoEn: 1,
+} as never;
+
 beforeEach(() => {
   mockUseConectividad.mockReturnValue(true);
   mockEncolarAbono.mockReset();
   mockListarAbonosDeCredito.mockClear();
+  mockAnularMovimiento.mockReset();
   mockToastError.mockReset();
   mockToastExito.mockReset();
   usePendientesStore.setState({ pendientes: [] });
@@ -140,4 +152,55 @@ it('con el flag en false, un pendiente forzado del mismo crédito no muestra el 
   });
   const { queryByText } = await render(<DetalleCredito />);
   expect(queryByText(/sin sincronizar/)).toBeNull();
+});
+
+it('anular abono mantiene el modal hasta el commit y luego cierra con toast', async () => {
+  let resolver!: () => void;
+  mockAnularMovimiento.mockReturnValue(new Promise<{ anulacionId: string }>((r) => {
+    resolver = () => r({ anulacionId: 'an1' });
+  }));
+  mockListarAbonosDeCredito.mockResolvedValue([mockAbono]);
+  const { getByText, getAllByText, getByTestId, queryByText } = await render(<DetalleCredito />);
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(1));
+  await fireEvent.press(getByText('Anular'));
+  await fireEvent.changeText(getByTestId('motivo'), 'Error de digitación');
+  await fireEvent.press(getAllByText('Anular')[1]); // botón del modal
+  expect(mockAnularMovimiento).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ negocioId: 'n1', movimientoId: 'm1', motivo: 'Error de digitación' }),
+  );
+  expect(queryByText('Anular movimiento')).not.toBeNull(); // modal SIGUE abierto durante el await
+  resolver();
+  await waitFor(() => expect(mockToastExito).toHaveBeenCalledWith('Abono anulado'));
+  await waitFor(() => expect(queryByText('Anular movimiento')).toBeNull()); // se cierra tras el éxito
+});
+
+it('si el commit de anular es rechazado, muestra toast.error y no cierra', async () => {
+  const rechazado = Promise.reject(new Error('el abono ya fue anulado'));
+  rechazado.catch(() => {}); // evita el falso positivo de unhandledRejection en Jest
+  mockAnularMovimiento.mockReturnValue(rechazado);
+  mockListarAbonosDeCredito.mockResolvedValue([mockAbono]);
+  const { getByText, getAllByText, getByTestId, queryByText } = await render(<DetalleCredito />);
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(1));
+  await fireEvent.press(getByText('Anular'));
+  await fireEvent.changeText(getByTestId('motivo'), 'Error de digitación');
+  await fireEvent.press(getAllByText('Anular')[1]);
+  await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('el abono ya fue anulado'));
+  expect(queryByText('Anular movimiento')).not.toBeNull(); // NO se cierra en error
+});
+
+it('durante el envío de anular, el botón Cancelar del modal queda deshabilitado', async () => {
+  let resolver!: () => void;
+  mockAnularMovimiento.mockReturnValue(new Promise<{ anulacionId: string }>((r) => {
+    resolver = () => r({ anulacionId: 'an1' });
+  }));
+  mockListarAbonosDeCredito.mockResolvedValue([mockAbono]);
+  const { getByText, getAllByText, getByTestId } = await render(<DetalleCredito />);
+  await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(1));
+  await fireEvent.press(getByText('Anular'));
+  await fireEvent.changeText(getByTestId('motivo'), 'Error de digitación');
+  await fireEvent.press(getAllByText('Anular')[1]);
+  expect(getByText('Cancelar')).toBeDisabled();
+  resolver();
+  await waitFor(() => expect(mockToastExito).toHaveBeenCalled());
 });
