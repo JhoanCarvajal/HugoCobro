@@ -60,3 +60,6 @@ database-debug.log
 # proyecto
 .superpowers/
 .design-sync/
+
+# APKs de build local (eas build --local)
+builds/

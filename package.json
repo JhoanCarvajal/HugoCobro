@@ -43,7 +43,10 @@
     "test:functions": "npm --prefix functions test",
     "test:functions:emulator": "SKIP_TRIGGER_TESTS=1 firebase emulators:exec --only firestore,auth --project demo-hugocobro \"npm --prefix functions test -- --runInBand\"",
     "test:triggers": "npm --prefix functions run build && firebase emulators:exec --only firestore,auth,functions --project demo-hugocobro \"npm --prefix functions test -- --runInBand --testPathPattern=triggers\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:apk": "set -a && . ./.env && set +a && eas build --local --profile preview --platform android --output ./builds/hugocobro-preview.apk",
+    "install:apk": "\"${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb\" -d install -r ./builds/hugocobro-preview.apk",
+    "build:install": "npm run build:apk && npm run install:apk"
   },
   "private": true
 }
