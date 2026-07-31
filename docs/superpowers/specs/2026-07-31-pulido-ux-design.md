@@ -143,3 +143,9 @@ TDD, siguiendo la skill del proyecto y los gotchas de Jest conocidos (emulador p
 - **`@expo/vector-icons` en build local EAS:** viene con Expo, sin config nativa extra; riesgo bajo. Verificar que el build local (`build:apk`) resuelve la fuente de iconos.
 - **Mover `await` antes de cerrar modal cambia el flujo:** cubierto por los tests de robustez de la sección 6 antes de tocar cada pantalla (TDD).
 - **`ToastHost` global:** montarlo en el `_layout` raíz por encima del guard de auth para que funcione en login/suspendido también.
+
+---
+
+## Nota de ejecución (Fase 0)
+
+Durante la Fase 0, `src/theme.ts` se extendió con `colors.textoInverso` e `iconSize { sm, md, lg, xl }` para cumplir la regla "todo desde el theme". `@expo/vector-icons` quedó como única dependencia nueva en `package.json`; `expo-asset` (transitiva real de `expo`) se resolvió hoisteándola en el lockfile. Usar `npm ci` (no `npm install` pelado) para preservar ese estado.

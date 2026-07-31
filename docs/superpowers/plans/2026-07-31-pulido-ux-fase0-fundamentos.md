@@ -965,3 +965,15 @@ Al terminar las 10 tareas:
 - **Cobertura del spec (sección 3 del spec):** Icono ✓(T1), Button+icono ✓(T2), Toast store ✓(T3) + Host ✓(T4), EmptyState ✓(T5), CargandoPantalla ✓(T6), Screen/SafeArea ✓(T7), ScreenHeader ✓(T8), montaje raíz ✓(T9), tab bar iconos ✓(T10). Toda la sección 3 del spec queda cubierta por esta fase.
 - **Placeholders:** ninguno; cada paso trae código y comando reales.
 - **Consistencia de tipos:** `NombreIcono` y `MAPA_ICONOS` definidos en T1 y consumidos en T2/T4/T5/T10; `Tono` definido en T3 y consumido en T4; firmas de `toast.*`, `Icono`, `EmptyState`, `Screen`, `ScreenHeader` coherentes entre tareas.
+
+---
+
+## Notas de ejecución (divergencias reales vs el plan original)
+
+Registradas tras completar la Fase 0 (commits `18497af..d011cc3`, suite 88/88, typecheck limpio, review final "Ready to merge").
+
+- **Tokens del theme agregados:** `theme.colors.textoInverso: '#FFFFFF'` (Task 2) e `theme.iconSize: { sm: 16, md: 20, lg: 24, xl: 48 }` (Tasks 1 y 5). El default de `Icono` es `theme.iconSize.md` (no el literal `20` del snippet original). Todos los literales `'#fff'`/`18`/`48` de los snippets originales se reemplazaron por tokens del theme.
+- **Instalación de `@expo/vector-icons`:** `package.json` gana **solo** `@expo/vector-icons`. `expo-asset` (dependencia transitiva real de `expo`) se **hoisteó** a top-level en `package-lock.json`, no se agregó a `package.json`. NO se usó `npx expo install` (perturbaba el peer graph bajo `legacy-peer-deps=true`). ⚠️ **Footgun:** un `npm install` pelado revierte el hoist y puede romper la suite — usar `npm ci`. (Pendiente follow-up: nota en `.npmrc`/README.)
+- **Task 10 (tab bar):** el helper de `tabBarIcon` tipa `color` como `ColorValue` (no `string`, que causaba TS2322 con expo-router) y castea a `string` al pasarlo a `Icono`.
+- **Corrección al plan:** Task 3 (toastStore) tiene **3** tests, no 4 (el "PASS (4 tests)" del Step 4 era un desliz de redacción).
+- **Minor diferidos a follow-up** (review final los declaró no bloqueantes): reusar `CargandoPantalla` en `app/_layout.tsx` (+ centrar); hacer configurable el icono del CTA de `EmptyState`; nota del lockfile; endurecer aserciones de `Icono.test`; limpieza de `Badge.tsx '#fff'` (preexistente). El T2 (spinner del Button) resultó falso positivo: nunca es blanco-sobre-blanco.
