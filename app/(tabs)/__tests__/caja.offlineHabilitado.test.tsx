@@ -45,7 +45,7 @@ it('con el flag en true, GASTO preserva el camino offline: agrega, encola y reti
     movId: 'm1', confirmado: new Promise<void>((res) => { resolverConfirmado = res; }),
   });
   const { getByText, getByTestId } = await render(<Caja />);
-  await fireEvent.press(getByText('− Gasto'));
+  await fireEvent.press(getByText('Gasto'));
   await fireEvent.changeText(getByTestId('descripcion'), 'combustible');
   await fireEvent.changeText(getByTestId('money-input'), '5000');
   await fireEvent.press(getByText('Registrar'));
@@ -60,7 +60,7 @@ it('con el flag en true, Gasto sigue habilitado sin conexión (permite encolar o
   mockUseConectividad.mockReturnValue(false);
   mockEncolarMovimientoCaja.mockReturnValue({ movId: 'm3', confirmado: new Promise<void>(() => {}) });
   const { getByText, queryByText } = await render(<Caja />);
-  await fireEvent.press(getByText('− Gasto'));
+  await fireEvent.press(getByText('Gasto'));
   expect(queryByText('Registrar gasto')).toBeTruthy();
 });
 
