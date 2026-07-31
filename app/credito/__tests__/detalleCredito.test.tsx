@@ -1,5 +1,4 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 import DetalleCredito from '../[id]';
 import { useSessionStore } from '../../../src/stores/sessionStore';
 import { usePendientesStore } from '../../../src/stores/pendientesStore';
@@ -7,6 +6,8 @@ import { usePendientesStore } from '../../../src/stores/pendientesStore';
 const mockUseConectividad = jest.fn(() => true);
 const mockEncolarAbono = jest.fn();
 const mockListarAbonosDeCredito = jest.fn((..._args: unknown[]) => Promise.resolve([]));
+const mockToastError = jest.fn();
+const mockToastExito = jest.fn();
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'c1' }),
@@ -24,6 +25,10 @@ jest.mock('../../../src/features/movimientos/movimientosService', () => ({
   encolarAbono: (...args: unknown[]) => mockEncolarAbono(...args),
   listarAbonosDeCredito: (...args: unknown[]) => mockListarAbonosDeCredito(...args),
 }));
+jest.mock('../../../src/stores/toastStore', () => ({
+  toast: { error: (m: string) => mockToastError(m), exito: (m: string) => mockToastExito(m), info: jest.fn() },
+  useToastStore: Object.assign(jest.fn(() => ({})), { getState: () => ({ mostrar: jest.fn(), ocultar: jest.fn() }) }),
+}));
 
 const mockCredito = {
   id: 'c1', rutaId: 'r1', clienteId: 'cl1', nombreCliente: 'Ana', montoPrestado: 100000,
@@ -37,6 +42,8 @@ beforeEach(() => {
   mockUseConectividad.mockReturnValue(true);
   mockEncolarAbono.mockReset();
   mockListarAbonosDeCredito.mockClear();
+  mockToastError.mockReset();
+  mockToastExito.mockReset();
   usePendientesStore.setState({ pendientes: [] });
   useSessionStore.setState({
     usuario: { uid: 'u1', negocioId: 'n1', rol: 'admin' } as never,
@@ -56,31 +63,31 @@ it('sin conexión no permite abonar', async () => {
   expect(mockEncolarAbono).not.toHaveBeenCalled();
 });
 
-it('con conexión, cobrar hace await del commit y no encola en pendientesStore', async () => {
-  let resolverConfirmado!: () => void;
-  mockEncolarAbono.mockReturnValue({
-    movId: 'a1', confirmado: new Promise<void>((res) => { resolverConfirmado = res; }),
-  });
-  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  const { getByText } = await render(<DetalleCredito />);
+it('con conexión, cobrar mantiene el modal hasta el commit y luego cierra con toast', async () => {
+  let resolver!: () => void;
+  mockEncolarAbono.mockReturnValue({ movId: 'a1', confirmado: new Promise<void>((r) => { resolver = r; }) });
+  mockListarAbonosDeCredito.mockResolvedValue([]);
+  const { getByText, queryByText } = await render(<DetalleCredito />);
   await fireEvent.press(getByText(/Cobrar \(cuota/));
-  await fireEvent.press(getByText('Cobrar'));
+  await fireEvent.press(getByText('Cobrar')); // botón del modal
   expect(mockEncolarAbono).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ monto: 5000 }));
   expect(usePendientesStore.getState().pendientes).toHaveLength(0);
-  resolverConfirmado();
-  await waitFor(() => expect(alertSpy).not.toHaveBeenCalled());
+  expect(queryByText('Cobrar a Ana')).not.toBeNull(); // modal SIGUE abierto durante el await
+  resolver();
+  await waitFor(() => expect(mockToastExito).toHaveBeenCalled());
+  await waitFor(() => expect(queryByText('Cobrar a Ana')).toBeNull()); // se cierra tras el éxito
   expect(usePendientesStore.getState().pendientes).toHaveLength(0);
 });
 
-it('con conexión, si el commit es rechazado, muestra el motivo', async () => {
-  const confirmadoRechazado = Promise.reject(new Error('saldo cambió'));
-  confirmadoRechazado.catch(() => {}); // evita el falso positivo de unhandledRejection en Jest
-  mockEncolarAbono.mockReturnValue({ movId: 'a2', confirmado: confirmadoRechazado });
-  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  const { getByText } = await render(<DetalleCredito />);
+it('con conexión, si el commit es rechazado, muestra toast.error y no cierra', async () => {
+  const rechazado = Promise.reject(new Error('el saldo cambió'));
+  rechazado.catch(() => {}); // evita el falso positivo de unhandledRejection en Jest
+  mockEncolarAbono.mockReturnValue({ movId: 'a2', confirmado: rechazado });
+  const { getByText, queryByText } = await render(<DetalleCredito />);
   await fireEvent.press(getByText(/Cobrar \(cuota/));
   await fireEvent.press(getByText('Cobrar'));
-  await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('No se registró el abono', 'saldo cambió'));
+  await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('el saldo cambió'));
+  expect(queryByText('Cobrar a Ana')).not.toBeNull(); // NO se cierra en error
   expect(usePendientesStore.getState().pendientes).toHaveLength(0);
 });
 
@@ -97,7 +104,7 @@ it('con conexión, tras cobrar refresca la lista de abonos', async () => {
   await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(2)); // refetch tras cobrar
 });
 
-it('con conexión, si el commit tiene éxito pero el refetch falla, no muestra "No se registró el abono"', async () => {
+it('con conexión, si el commit tiene éxito pero el refetch falla, no muestra toast.error', async () => {
   let resolverConfirmado!: () => void;
   mockEncolarAbono.mockReturnValue({
     movId: 'a3', confirmado: new Promise<void>((res) => { resolverConfirmado = res; }),
@@ -105,17 +112,25 @@ it('con conexión, si el commit tiene éxito pero el refetch falla, no muestra "
   mockListarAbonosDeCredito
     .mockResolvedValueOnce([]) // carga inicial
     .mockRejectedValueOnce(new Error('sin conexión')); // refetch tras cobrar
-  // jest.spyOn no se restaura entre tests en este archivo, así que reutiliza el mismo mock
-  // acumulado; se limpia el historial para no arrastrar llamadas de tests previos.
-  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  alertSpy.mockClear();
   const { getByText } = await render(<DetalleCredito />);
   await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(1));
   await fireEvent.press(getByText(/Cobrar \(cuota/));
   await fireEvent.press(getByText('Cobrar'));
   resolverConfirmado();
   await waitFor(() => expect(mockListarAbonosDeCredito).toHaveBeenCalledTimes(2));
-  expect(alertSpy).not.toHaveBeenCalledWith('No se registró el abono', expect.anything());
+  await waitFor(() => expect(mockToastExito).toHaveBeenCalledWith('Cobro registrado'));
+  expect(mockToastError).not.toHaveBeenCalled();
+});
+
+it('durante el envío, el botón Cancelar del modal queda deshabilitado', async () => {
+  let resolver!: () => void;
+  mockEncolarAbono.mockReturnValue({ movId: 'a1', confirmado: new Promise<void>((r) => { resolver = r; }) });
+  const { getByText } = await render(<DetalleCredito />);
+  await fireEvent.press(getByText(/Cobrar \(cuota/));
+  await fireEvent.press(getByText('Cobrar'));
+  expect(getByText('Cancelar')).toBeDisabled();
+  resolver();
+  await waitFor(() => expect(mockToastExito).toHaveBeenCalled());
 });
 
 it('con el flag en false, un pendiente forzado del mismo crédito no muestra el header', async () => {

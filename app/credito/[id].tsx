@@ -7,7 +7,9 @@ import { ModalCobrar } from '../../src/components/ModalCobrar';
 import { FormRefinanciar } from '../../src/components/FormRefinanciar';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
+import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { Card } from '../../src/components/ui/Card';
+import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Money } from '../../src/components/ui/Money';
 import { tienePermiso } from '../../src/features/auth/permisos';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
@@ -18,6 +20,7 @@ import { anularMovimiento, refinanciarCredito } from '../../src/features/operaci
 import { db, functions } from '../../src/lib/firebase';
 import { usePendientesStore } from '../../src/stores/pendientesStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
+import { toast } from '../../src/stores/toastStore';
 import { formatearMoneda } from '../../src/utils/dinero';
 import type { Movimiento } from '../../src/types/models';
 import { theme } from '../../src/theme';
@@ -34,6 +37,7 @@ export default function DetalleCredito() {
   const [refinanciando, setRefinanciando] = useState(false);
   const [guardandoRef, setGuardandoRef] = useState(false);
   const [anulandoAbono, setAnulandoAbono] = useState<Movimiento | null>(null);
+  const [anulandoAbonoEnvio, setAnulandoAbonoEnvio] = useState(false);
   const [cobrando, setCobrando] = useState(false);
   const pendientes = usePendientesStore((s) => s.pendientes);
   const puedeRefinanciar = tienePermiso(usuario, negocio, 'refinanciarCreditos');
@@ -44,11 +48,12 @@ export default function DetalleCredito() {
     void listarAbonosDeCredito(db, usuario.negocioId, id).then(setAbonos);
   }, [usuario?.negocioId, id, pendientes.length]);
 
-  if (!credito || !usuario?.negocioId || !negocio) return null;
+  if (!credito || !usuario?.negocioId || !negocio) return <CargandoPantalla />;
   // saldoPendiente ya refleja los abonos encolados vía latency compensation
   const tope = credito.saldoPendiente;
 
   async function cobrar(monto: number) {
+    if (cobrando) return;
     if (MODO_OFFLINE_HABILITADO) {
       const { movId, confirmado } = encolarAbono(db, {
         negocioId: usuario!.negocioId!, credito: credito!, monto,
@@ -67,10 +72,9 @@ export default function DetalleCredito() {
     }
     // Modo solo-online: fail-fast por conectividad, sin pendientesStore.
     if (!conectado) {
-      Alert.alert('Necesitas conexión', 'No hay conexión a internet, intenta de nuevo cuando se restablezca');
+      toast.error('No hay conexión a internet, intenta de nuevo cuando se restablezca');
       return;
     }
-    setModal(false);
     setCobrando(true);
     try {
       const { confirmado } = encolarAbono(db, {
@@ -78,6 +82,8 @@ export default function DetalleCredito() {
         uid: usuario!.uid, zonaHoraria: negocio!.zonaHoraria,
       });
       await confirmado;
+      toast.exito('Cobro registrado');
+      setModal(false);
       try {
         setAbonos(await listarAbonosDeCredito(db, usuario!.negocioId!, credito!.id));
       } catch (e) {
@@ -85,7 +91,7 @@ export default function DetalleCredito() {
         console.warn('No se pudo refrescar la lista de abonos tras cobrar', e);
       }
     } catch (e) {
-      Alert.alert('No se registró el abono', (e as Error).message);
+      toast.error((e as Error).message);
     } finally {
       setCobrando(false);
     }
@@ -104,12 +110,18 @@ export default function DetalleCredito() {
     } finally { setGuardandoRef(false); }
   }
   async function anularAbono(motivo: string) {
-    if (!anulandoAbono || !usuario?.negocioId) return;
+    if (!anulandoAbono || !usuario?.negocioId || anulandoAbonoEnvio) return;
+    setAnulandoAbonoEnvio(true);
     try {
       await anularMovimiento(functions, { negocioId: usuario.negocioId, movimientoId: anulandoAbono.id, motivo });
+      toast.exito('Abono anulado');
       setAnulandoAbono(null);
       void listarAbonosDeCredito(db, usuario.negocioId, credito!.id).then(setAbonos);
-    } catch (e) { setAnulandoAbono(null); Alert.alert('No se pudo anular', (e as Error).message); }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAnulandoAbonoEnvio(false);
+    }
   }
 
   const pendientesDeEste = pendientes.filter((p) => p.creditoId === credito.id);
@@ -151,10 +163,10 @@ export default function DetalleCredito() {
             )}
           </View>
         )}
-        ListEmptyComponent={<Text style={[s.detalle, { textAlign: 'center' }]}>Sin abonos aún</Text>} />
-      <ModalCobrar visible={modal} credito={credito} tope={tope}
+        ListEmptyComponent={<EmptyState icono="cobrar" titulo="Sin abonos aún" />} />
+      <ModalCobrar visible={modal} credito={credito} tope={tope} enviando={cobrando}
         onCobrar={cobrar} onCerrar={() => setModal(false)} />
-      <ModalAnular visible={anulandoAbono !== null}
+      <ModalAnular visible={anulandoAbono !== null} enviando={anulandoAbonoEnvio}
         etiqueta={anulandoAbono ? `Abono ${formatearMoneda(anulandoAbono.monto)}` : ''}
         onAnular={(m) => { void anularAbono(m); }} onCerrar={() => setAnulandoAbono(null)} />
       <View style={{ padding: theme.spacing(3) }}>
