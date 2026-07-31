@@ -1,6 +1,8 @@
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ToastHost } from '../src/components/ui/ToastHost';
 import { useAuth } from '../src/features/auth/useAuth';
 import { useSessionStore } from '../src/stores/sessionStore';
 
@@ -20,6 +22,16 @@ export default function RootLayout() {
     else if (usuario && !suspendido && (enAuth || segments[0] === 'suspendido')) router.replace('/(tabs)');
   }, [usuario, suspendido, cargando, segments, router]);
 
-  if (cargando) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator size="large" /></View>;
-  return <Slot />;
+  return (
+    <SafeAreaProvider>
+      {cargando ? (
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <ActivityIndicator size="large" />
+        </View>
+      ) : (
+        <Slot />
+      )}
+      <ToastHost />
+    </SafeAreaProvider>
+  );
 }
