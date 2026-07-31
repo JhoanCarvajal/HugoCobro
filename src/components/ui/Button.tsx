@@ -22,7 +22,7 @@ export function Button(p: {
     >
       {p.cargando ? <ActivityIndicator color={theme.colors.textoInverso} /> : (
         <View style={s.fila}>
-          {p.icono && <Icono nombre={p.icono} tamaño={18} color={colorTexto} testID="btn-icono" />}
+          {p.icono && <Icono nombre={p.icono} tamaño={theme.iconSize.sm} color={colorTexto} testID="btn-icono" />}
           <Text style={[s.texto, { color: colorTexto }]}>{p.titulo}</Text>
         </View>
       )}
