@@ -30,7 +30,7 @@ export function ToastHost() {
   return (
     <View pointerEvents="none" style={[s.contenedor, { bottom: insets.bottom + theme.spacing(4) }]}>
       <View style={[s.toast, { backgroundColor: COLOR[tono] }]}>
-        <Icono nombre={ICONO[tono]} tamaño={18} color="#fff" />
+        <Icono nombre={ICONO[tono]} tamaño={theme.iconSize.sm} color={theme.colors.textoInverso} />
         <Text style={s.texto}>{mensaje}</Text>
       </View>
     </View>
@@ -44,5 +44,5 @@ const s = StyleSheet.create({
     paddingVertical: theme.spacing(3), paddingHorizontal: theme.spacing(4),
     borderRadius: theme.radius.md, maxWidth: '100%',
   },
-  texto: { color: '#fff', fontSize: theme.fontSize.sm, fontWeight: '600', flexShrink: 1 },
+  texto: { color: theme.colors.textoInverso, fontSize: theme.fontSize.sm, fontWeight: '600', flexShrink: 1 },
 });
