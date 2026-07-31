@@ -1,7 +1,7 @@
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CargandoPantalla } from '../src/components/ui/CargandoPantalla';
 import { ToastHost } from '../src/components/ui/ToastHost';
 import { useAuth } from '../src/features/auth/useAuth';
 import { useSessionStore } from '../src/stores/sessionStore';
@@ -24,13 +24,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      {cargando ? (
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <ActivityIndicator size="large" />
-        </View>
-      ) : (
-        <Slot />
-      )}
+      {cargando ? <CargandoPantalla /> : <Slot />}
       <ToastHost />
     </SafeAreaProvider>
   );
