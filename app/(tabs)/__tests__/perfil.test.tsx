@@ -33,11 +33,16 @@ describe('Perfil — Cerrar sesión', () => {
   it('un segundo tap mientras cierra NO dispara un segundo logout', async () => {
     let resolver!: () => void;
     mockLogout.mockReturnValue(new Promise<void>((r) => { resolver = r; }));
-    const { getByText } = await render(<Perfil />);
-    await fireEvent.press(getByText('Cerrar sesión'));
-    // durante el await el título fue reemplazado por spinner → getByText ya no lo encuentra;
-    // el propio handler queda protegido por el guard de estado ante un segundo disparo.
+    const { getByText, queryByText } = await render(<Perfil />);
+    const boton = getByText('Cerrar sesión');
+    await fireEvent.press(boton);
+    // logout arrancó y quedó pendiente (promesa sin resolver)
     expect(mockLogout).toHaveBeenCalledTimes(1);
+    // mientras está pendiente, el Button recibe cargando=true y reemplaza el título
+    // por un ActivityIndicator (ver Button.tsx) → el título deja de ser queryable.
+    // Esto prueba que el botón quedó bloqueado por el estado `cerrandoSesion`: sin ese
+    // guard, cargando nunca sería true y el título seguiría presente aquí.
+    expect(queryByText('Cerrar sesión')).toBeNull();
     resolver();
     await waitFor(() => expect(getByText('Cerrar sesión')).toBeTruthy()); // se rehabilita tras el éxito
   });
