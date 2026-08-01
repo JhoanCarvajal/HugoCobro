@@ -1,5 +1,6 @@
 import { collection, getDocs, limit, onSnapshot, query, where, type Firestore } from 'firebase/firestore';
 import { httpsCallable, type Functions } from 'firebase/functions';
+import { toast } from '../../stores/toastStore';
 import type { Cuadre } from '../../types/models';
 
 export async function cerrarCuadre(fns: Functions, p: {
@@ -29,5 +30,7 @@ export function observarCuadreVigente(
 ): () => void {
   return onSnapshot(queryVigente(db, negocioId, rutaId, fechaDia), (snap) => {
     cb(snap.empty ? null : ({ id: snap.docs[0].id, ...snap.docs[0].data() } as Cuadre));
+  }, (_e) => {
+    toast.error('No se pudieron cargar los datos en tiempo real');
   });
 }

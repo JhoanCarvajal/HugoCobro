@@ -2,6 +2,7 @@ import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
 import { useSessionStore } from '../../stores/sessionStore';
+import { toast } from '../../stores/toastStore';
 import type { Alerta } from './alertasService';
 
 export function useAlertas(): { alertas: Alerta[]; pendientes: number; cargando: boolean } {
@@ -17,6 +18,9 @@ export function useAlertas(): { alertas: Alerta[]; pendientes: number; cargando:
     return onSnapshot(q, (snap) => {
       setAlertas(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Alerta));
       setCargando(false);
+    }, (_e) => {
+      setCargando(false);
+      toast.error('No se pudieron cargar los datos en tiempo real');
     });
   }, [negocioId, esAdmin]);
   return { alertas, pendientes: alertas.filter((a) => !a.resuelta).length, cargando };

@@ -2,6 +2,7 @@ import { collection, onSnapshot, or, orderBy, query, where } from 'firebase/fire
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
 import { useSessionStore } from '../../stores/sessionStore';
+import { toast } from '../../stores/toastStore';
 import type { Ruta } from '../../types/models';
 
 export function useRutas(): { rutas: Ruta[]; cargando: boolean } {
@@ -17,6 +18,9 @@ export function useRutas(): { rutas: Ruta[]; cargando: boolean } {
     return onSnapshot(q, (snap) => {
       setRutas(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Ruta));
       setCargando(false);
+    }, (_e) => {
+      setCargando(false);
+      toast.error('No se pudieron cargar los datos en tiempo real');
     });
   }, [usuario?.negocioId, usuario?.uid, usuario?.rol]);
   return { rutas, cargando };

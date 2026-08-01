@@ -2,6 +2,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
 import { useSessionStore } from '../../stores/sessionStore';
+import { toast } from '../../stores/toastStore';
 import type { ResumenDiario } from '../../types/models';
 import { RESUMEN_CERO } from './direccion';
 
@@ -19,6 +20,9 @@ export function useResumenDia(rutaId: string | null, fechaDia: string) {
     return onSnapshot(ref, (snap) => {
       setResumen({ ...VACIO(rutaId, fechaDia), ...(snap.data() ?? {}) } as ResumenDiario);
       setCargando(false);
+    }, (_e) => {
+      setCargando(false);
+      toast.error('No se pudieron cargar los datos en tiempo real');
     });
   }, [negocioId, rutaId, fechaDia]);
   return { resumen, cargando };
