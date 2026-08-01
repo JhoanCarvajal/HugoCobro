@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
+import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
+import { EmptyState } from '../../src/components/ui/EmptyState';
 import { FormUsuario } from '../../src/components/FormUsuario';
 import { crearUsuario, editarUsuario } from '../../src/features/usuarios/usuariosService';
 import { useUsuariosNegocio } from '../../src/features/usuarios/useUsuariosNegocio';
 import { functions } from '../../src/lib/firebase';
+import { toast } from '../../src/stores/toastStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
 import type { Usuario } from '../../src/types/models';
 import { theme } from '../../src/theme';
@@ -14,24 +17,32 @@ const ROLES: Record<string, string> = { admin: 'Administrador', supervisor: 'Sup
 
 export default function AdminUsuarios() {
   const usuario = useSessionStore((s) => s.usuario);
-  const { usuarios } = useUsuariosNegocio();
+  const { usuarios, cargando } = useUsuariosNegocio();
   const [editando, setEditando] = useState<Usuario | 'nuevo' | null>(null);
   const [guardando, setGuardando] = useState(false);
-  if (!usuario?.negocioId) return null;
+  if (!usuario?.negocioId || cargando) return <CargandoPantalla />;
 
   async function crear(d: {
     email: string; contrasena: string; nombre: string; apellido: string;
     telefono: string; documento: string; rol: 'supervisor' | 'trabajador';
   }) {
     setGuardando(true);
-    try { await crearUsuario(functions, { ...d, negocioId: usuario!.negocioId! }); setEditando(null); }
-    catch (e) { Alert.alert('No se pudo crear', (e as Error).message); }
+    try {
+      await crearUsuario(functions, { ...d, negocioId: usuario!.negocioId! });
+      setEditando(null);
+      toast.exito('Usuario creado');
+    }
+    catch (e) { toast.error((e as Error).message); }
     finally { setGuardando(false); }
   }
   async function editar(uid: string, d: { rol?: 'supervisor' | 'trabajador'; activo?: boolean }) {
     setGuardando(true);
-    try { await editarUsuario(functions, { uid, ...d }); setEditando(null); }
-    catch (e) { Alert.alert('No se pudo guardar', (e as Error).message); }
+    try {
+      await editarUsuario(functions, { uid, ...d });
+      setEditando(null);
+      toast.exito('Usuario actualizado');
+    }
+    catch (e) { toast.error((e as Error).message); }
     finally { setGuardando(false); }
   }
 
@@ -53,9 +64,12 @@ export default function AdminUsuarios() {
             {!item.activo && <Badge texto="INACTIVO" tono="peligro" />}
           </Pressable>
         )}
-        ListEmptyComponent={<Text style={s.vacio}>Sin usuarios.</Text>} />
+        ListEmptyComponent={
+          <EmptyState icono="cliente" titulo="Sin usuarios"
+            accion={{ titulo: 'Nuevo usuario', onPress: () => setEditando('nuevo') }} />
+        } />
       <View style={{ padding: theme.spacing(3) }}>
-        <Button titulo="+ Nuevo usuario" onPress={() => setEditando('nuevo')} />
+        <Button titulo="Nuevo usuario" icono="agregar" onPress={() => setEditando('nuevo')} />
       </View>
     </View>
   );
@@ -68,5 +82,4 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: theme.colors.borde },
   nombre: { fontSize: theme.fontSize.md, fontWeight: '600', color: theme.colors.texto },
   detalle: { fontSize: theme.fontSize.sm, color: theme.colors.textoSuave, marginTop: theme.spacing(1) },
-  vacio: { textAlign: 'center', color: theme.colors.textoSuave, marginTop: theme.spacing(8) },
 });

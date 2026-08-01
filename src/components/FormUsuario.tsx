@@ -60,7 +60,7 @@ export function FormUsuario(p: {
       )}
       {editar && <Text style={s.aviso}>Si cambias el rol, el usuario debe cerrar sesión y volver a entrar.</Text>}
       {!!error && <Text style={s.error}>{error}</Text>}
-      <Button titulo={editar ? 'Guardar cambios' : 'Crear usuario'} onPress={enviar} cargando={p.guardando} />
+      <Button titulo={editar ? 'Guardar cambios' : 'Crear usuario'} icono="cliente" onPress={enviar} cargando={p.guardando} />
     </ScrollView>
   );
 }
