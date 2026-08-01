@@ -79,4 +79,25 @@ describe('AdminUsuarios', () => {
     await fireEvent.press(getByText('Crear usuario'));
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('fallo de red'));
   });
+
+  it('al editar con éxito llama toast.exito', async () => {
+    mockUseUsuariosNegocio.mockReturnValue({ usuarios: [mockUsuario], cargando: false });
+    mockEditarUsuario.mockResolvedValue({ uid: 'u1' });
+    const { getByText } = await render(<AdminUsuarios />);
+    await fireEvent.press(getByText('Juan Perez'));
+    await fireEvent.press(getByText('Guardar cambios'));
+    await waitFor(() => expect(mockToastExito).toHaveBeenCalledWith('Usuario actualizado'));
+    expect(mockEditarUsuario).toHaveBeenCalled();
+  });
+
+  it('al editar con error llama toast.error', async () => {
+    mockUseUsuariosNegocio.mockReturnValue({ usuarios: [mockUsuario], cargando: false });
+    const rechazado = Promise.reject(new Error('fallo al editar'));
+    rechazado.catch(() => {});
+    mockEditarUsuario.mockReturnValue(rechazado);
+    const { getByText } = await render(<AdminUsuarios />);
+    await fireEvent.press(getByText('Juan Perez'));
+    await fireEvent.press(getByText('Guardar cambios'));
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('fallo al editar'));
+  });
 });
