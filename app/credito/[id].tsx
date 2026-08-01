@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MODO_OFFLINE_HABILITADO } from '../../src/config/modo';
 import { ModalAnular } from '../../src/components/ModalAnular';
 import { ModalCobrar } from '../../src/components/ModalCobrar';
@@ -100,13 +100,15 @@ export default function DetalleCredito() {
   async function hacerRefinanciar(datos: { interesPct: number; numCuotas: number;
     tipoCobro: 'DIARIO' | 'CADA_DOS_DIAS' | 'SEMANAL'; fechaInicio: string; dineroAdicional: number; observacion: string }) {
     if (!usuario?.negocioId || !credito) return;
+    if (guardandoRef) return;
     setGuardandoRef(true);
     try {
       const r = await refinanciarCredito(functions, { negocioId: usuario.negocioId, creditoId: credito.id, ...datos });
       setRefinanciando(false);
+      toast.exito('Crédito refinanciado');
       router.replace(`/credito/${r.creditoNuevoId}`);
     } catch (e) {
-      Alert.alert('No se pudo refinanciar', (e as Error).message);
+      toast.error((e as Error).message);
     } finally { setGuardandoRef(false); }
   }
   async function anularAbono(motivo: string) {
@@ -116,7 +118,8 @@ export default function DetalleCredito() {
       await anularMovimiento(functions, { negocioId: usuario.negocioId, movimientoId: anulandoAbono.id, motivo });
       toast.exito('Abono anulado');
       setAnulandoAbono(null);
-      void listarAbonosDeCredito(db, usuario.negocioId, credito!.id).then(setAbonos);
+      void listarAbonosDeCredito(db, usuario.negocioId, credito!.id).then(setAbonos)
+        .catch((e) => console.warn('No se pudo refrescar la lista de abonos tras anular', e));
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
