@@ -1,10 +1,12 @@
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
+import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { ETIQUETA_PERMISO, LLAVES_PERMISOS } from '../../src/features/permisos/etiquetas';
 import { db } from '../../src/lib/firebase';
+import { toast } from '../../src/stores/toastStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
 import type { PermisosRol } from '../../src/types/models';
 import { theme } from '../../src/theme';
@@ -25,7 +27,7 @@ export default function AdminPermisos() {
     });
   }, [negocioId]);
 
-  if (!negocioId || !matriz) return null;
+  if (!negocioId || !matriz) return <CargandoPantalla />;
 
   function alternar(rol: 'supervisor' | 'trabajador', llave: keyof PermisosRol) {
     setMatriz((m) => m && ({ ...m, [rol]: { ...m[rol], [llave]: !m[rol][llave] } }));
@@ -33,8 +35,8 @@ export default function AdminPermisos() {
 
   async function guardar() {
     setGuardando(true);
-    try { await updateDoc(doc(db, 'negocios', negocioId!), { permisos: matriz }); Alert.alert('Guardado', 'Permisos actualizados'); }
-    catch (e) { Alert.alert('No se pudo guardar', (e as Error).message); }
+    try { await updateDoc(doc(db, 'negocios', negocioId!), { permisos: matriz }); toast.exito('Permisos actualizados'); }
+    catch (e) { toast.error((e as Error).message); }
     finally { setGuardando(false); }
   }
 
