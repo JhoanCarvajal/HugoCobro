@@ -1,23 +1,26 @@
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
+import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
+import { EmptyState } from '../../src/components/ui/EmptyState';
 import { FormRuta } from '../../src/components/FormRuta';
 import { actualizarRuta, crearRuta } from '../../src/features/rutas/rutasService';
 import { useRutas } from '../../src/features/rutas/useRutas';
 import { useUsuariosNegocio } from '../../src/features/usuarios/useUsuariosNegocio';
 import { db } from '../../src/lib/firebase';
+import { toast } from '../../src/stores/toastStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
 import type { Ruta } from '../../src/types/models';
 import { theme } from '../../src/theme';
 
 export default function AdminRutas() {
   const usuario = useSessionStore((s) => s.usuario);
-  const { rutas } = useRutas();
+  const { rutas, cargando } = useRutas();
   const { usuarios } = useUsuariosNegocio();
   const [editando, setEditando] = useState<Ruta | 'nueva' | null>(null);
   const [guardando, setGuardando] = useState(false);
-  if (!usuario?.negocioId) return null;
+  if (!usuario?.negocioId || cargando) return <CargandoPantalla />;
 
   async function guardar(datos: { nombre: string; trabajadorId: string; supervisorId: string }, activa: boolean) {
     setGuardando(true);
@@ -28,8 +31,9 @@ export default function AdminRutas() {
         await actualizarRuta(db, usuario!.negocioId!, editando.id, { ...datos, activa });
       }
       setEditando(null);
+      toast.exito('Ruta guardada');
     } catch (e) {
-      Alert.alert('No se pudo guardar', (e as Error).message);
+      toast.error((e as Error).message);
     } finally { setGuardando(false); }
   }
 
@@ -47,9 +51,12 @@ export default function AdminRutas() {
             {!item.activa && <Badge texto="INACTIVA" tono="neutro" />}
           </Pressable>
         )}
-        ListEmptyComponent={<Text style={s.vacio}>Sin rutas. Crea la primera.</Text>} />
+        ListEmptyComponent={
+          <EmptyState icono="ruta" titulo="Sin rutas" descripcion="Crea la primera."
+            accion={{ titulo: 'Nueva ruta', onPress: () => setEditando('nueva') }} />
+        } />
       <View style={{ padding: theme.spacing(3) }}>
-        <Button titulo="+ Nueva ruta" onPress={() => setEditando('nueva')} />
+        <Button titulo="Nueva ruta" icono="agregar" onPress={() => setEditando('nueva')} />
       </View>
     </View>
   );
@@ -61,5 +68,4 @@ const s = StyleSheet.create({
     backgroundColor: theme.colors.tarjeta, padding: theme.spacing(4), borderRadius: theme.radius.md,
     marginBottom: theme.spacing(2), borderWidth: 1, borderColor: theme.colors.borde },
   nombre: { fontSize: theme.fontSize.md, fontWeight: '600', color: theme.colors.texto },
-  vacio: { textAlign: 'center', color: theme.colors.textoSuave, marginTop: theme.spacing(8) },
 });

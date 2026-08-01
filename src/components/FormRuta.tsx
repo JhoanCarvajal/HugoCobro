@@ -42,7 +42,7 @@ export function FormRuta(p: {
         </View>
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
-      <Button titulo="Guardar" onPress={guardar} cargando={p.guardando} />
+      <Button titulo="Guardar" icono="ruta" onPress={guardar} cargando={p.guardando} />
     </ScrollView>
   );
 }
