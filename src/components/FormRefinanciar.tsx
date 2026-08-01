@@ -58,7 +58,7 @@ export function FormRefinanciar(p: {
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
       {!p.conectado && <Text style={s.aviso}>Necesitas conexión</Text>}
-      <Button titulo="Refinanciar" onPress={refinanciar} cargando={p.guardando} deshabilitado={!p.conectado} />
+      <Button titulo="Refinanciar" icono="refinanciar" onPress={refinanciar} cargando={p.guardando} deshabilitado={!p.conectado} />
       <Button titulo="Cancelar" variante="secundario" onPress={p.onCancelar} />
     </ScrollView>
   );

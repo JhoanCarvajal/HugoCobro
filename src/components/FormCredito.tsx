@@ -65,7 +65,7 @@ export function FormCredito(p: {
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
       {!p.conectado && <Text style={s.aviso}>Necesitas conexión</Text>}
-      <Button titulo="Crear crédito" onPress={crear} cargando={p.guardando} deshabilitado={!p.conectado} />
+      <Button titulo="Crear crédito" icono="cobrar" onPress={crear} cargando={p.guardando} deshabilitado={!p.conectado} />
     </ScrollView>
   );
 }

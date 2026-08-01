@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { FormCredito } from '../../src/components/FormCredito';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { crearCredito } from '../../src/features/creditos/creditosService';
 import { db } from '../../src/lib/firebase';
 import { useRutaStore } from '../../src/stores/rutaStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
+import { toast } from '../../src/stores/toastStore';
 import type { NuevoCredito } from '../../src/features/creditos/creditosSchema';
 
 export default function NuevoCredito() {
@@ -24,9 +24,10 @@ export default function NuevoCredito() {
     try {
       await crearCredito(db, { negocioId: usuario.negocioId, rutaId: ruta.id, clienteId,
         nombreCliente: nombre ?? '', datos, uid: usuario.uid, zonaHoraria: negocio.zonaHoraria });
+      toast.exito('Crédito creado');
       router.back();
     } catch (e) {
-      Alert.alert('No se pudo crear', (e as Error).message); // p. ej. «La caja no tiene saldo para este préstamo»
+      toast.error((e as Error).message); // p. ej. «La caja no tiene saldo para este préstamo»
     } finally {
       setGuardando(false);
     }
