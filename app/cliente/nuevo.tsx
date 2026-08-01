@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { FormCliente } from '../../src/components/FormCliente';
 import { crearCliente } from '../../src/features/clientes/clientesService';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { db } from '../../src/lib/firebase';
 import { useRutaStore } from '../../src/stores/rutaStore';
 import { useSessionStore } from '../../src/stores/sessionStore';
+import { toast } from '../../src/stores/toastStore';
 import type { NuevoCliente } from '../../src/features/clientes/clientesSchema';
 
 export default function NuevoCliente() {
@@ -21,9 +21,10 @@ export default function NuevoCliente() {
     setGuardando(true);
     try {
       await crearCliente(db, usuario.negocioId, ruta.id, datos, usuario.uid);
+      toast.exito('Cliente guardado');
       router.back();
     } catch (e) {
-      Alert.alert('No se pudo guardar', (e as Error).message);
+      toast.error((e as Error).message);
     } finally {
       setGuardando(false);
     }

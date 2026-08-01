@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { FormCliente } from '../../src/components/FormCliente';
 import { Button } from '../../src/components/ui/Button';
 import { editarCliente } from '../../src/features/clientes/clientesService';
@@ -8,6 +8,7 @@ import { useCliente } from '../../src/features/clientes/useCliente';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { db } from '../../src/lib/firebase';
 import { useSessionStore } from '../../src/stores/sessionStore';
+import { toast } from '../../src/stores/toastStore';
 import { theme } from '../../src/theme';
 import type { NuevoCliente } from '../../src/features/clientes/clientesSchema';
 
@@ -42,9 +43,10 @@ export default function EditarCliente() {
     setGuardando(true);
     try {
       await editarCliente(db, usuario!.negocioId!, cliente!.id, { ...datos, activo });
+      toast.exito('Cliente actualizado');
       router.back();
     } catch (e) {
-      Alert.alert('No se pudo guardar', (e as Error).message);
+      toast.error((e as Error).message);
     } finally {
       setGuardando(false);
     }

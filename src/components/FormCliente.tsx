@@ -51,7 +51,7 @@ export function FormCliente(p: {
         </View>
       )}
       {!p.conectado && <Text style={s.aviso}>Necesitas conexión</Text>}
-      <Button titulo="Guardar" onPress={guardar} cargando={p.guardando} deshabilitado={!p.conectado} />
+      <Button titulo="Guardar" icono="cliente" onPress={guardar} cargando={p.guardando} deshabilitado={!p.conectado} />
     </ScrollView>
   );
 }
