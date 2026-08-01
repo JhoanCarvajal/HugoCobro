@@ -57,7 +57,7 @@ export default function Perfil() {
             ].map(([texto, ruta, n]) => (
               <Pressable key={ruta as string} style={s.item} onPress={() => router.push(ruta as string)}>
                 <Text style={s.itemTexto}>{texto}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(2) }}>
                   {(n as number) > 0 && <Badge texto={String(n)} tono="peligro" />}
                   <Icono nombre="chevron" tamaño={theme.iconSize.md} color={theme.colors.textoSuave} />
                 </View>

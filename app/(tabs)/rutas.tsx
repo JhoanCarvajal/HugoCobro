@@ -25,7 +25,7 @@ export default function Rutas() {
   return (
     <Screen>
       <ScreenHeader titulo="Rutas" />
-      <FlatList data={rutas} keyExtractor={(r) => r.id} contentContainerStyle={{ padding: theme.spacing(3) }}
+      <FlatList data={rutas} keyExtractor={(r) => r.id} contentContainerStyle={{ paddingVertical: theme.spacing(3) }}
         renderItem={({ item }) => (
           <Pressable style={s.fila} onPress={() => { seleccionar(item); router.push('/(tabs)'); }}>
             <View style={{ flex: 1 }}>
