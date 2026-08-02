@@ -10,6 +10,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Money } from '../../src/components/ui/Money';
+import { Screen } from '../../src/components/ui/Screen';
 import { tienePermiso } from '../../src/features/auth/permisos';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { TIPOS_ANULABLES } from '../../src/features/movimientos/anulables';
@@ -48,7 +49,7 @@ export default function Caja() {
   const { movimientos } = useMovimientosDia(ruta?.id ?? null, hoy);
   const pendientes = usePendientesStore((s) => s.pendientes);
 
-  if (!ruta || !usuario || !negocio) return <View style={s.caja} />;
+  if (!ruta || !usuario || !negocio) return <Screen edges={['top']} sinPadding>{null}</Screen>;
   const fallidos = pendientes.filter((p) => p.estado === 'FALLIDO' && p.rutaId === ruta.id);
   const enCola = pendientes.filter((p) => p.estado === 'PENDIENTE' && p.rutaId === ruta.id);
   const puedeVerSaldo = tienePermiso(usuario, negocio, 'verSaldoCaja');
@@ -123,7 +124,7 @@ export default function Caja() {
   }
 
   return (
-    <View style={s.caja}>
+    <Screen edges={['top']} sinPadding>
       <BannerConexion />
       {puedeVerSaldo && (
         <Card style={{ margin: theme.spacing(3) }}>
@@ -172,12 +173,11 @@ export default function Caja() {
       <ModalAnular visible={anulando !== null} enviando={anulandoEnvio}
         etiqueta={anulando ? `${anulando.tipo} · ${formatearMoneda(anulando.monto)}` : ''}
         onAnular={(m) => { void confirmarAnular(m); }} onCerrar={() => setAnulando(null)} />
-    </View>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  caja: { flex: 1, backgroundColor: theme.colors.fondo },
   detalle: { fontSize: theme.fontSize.sm, color: theme.colors.textoSuave },
   botones: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing(2), paddingHorizontal: theme.spacing(3) },
   subtitulo: { fontSize: theme.fontSize.md, fontWeight: '700', margin: theme.spacing(3), color: theme.colors.texto },

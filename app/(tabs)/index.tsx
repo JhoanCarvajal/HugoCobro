@@ -8,6 +8,7 @@ import { Button } from '../../src/components/ui/Button';
 import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Icono } from '../../src/components/ui/Icono';
+import { Screen } from '../../src/components/ui/Screen';
 import { useClientesRuta } from '../../src/features/clientes/useClientesRuta';
 import { useCreditosRuta } from '../../src/features/creditos/useCreditosRuta';
 import { useRutaStore } from '../../src/stores/rutaStore';
@@ -26,10 +27,10 @@ export default function Cobros() {
   const hoy = hoyISO(negocio?.zonaHoraria);
 
   if (!ruta) return (
-    <View style={s.caja}>
+    <Screen edges={['top']} sinPadding>
       <EmptyState icono="ruta" titulo="Selecciona una ruta"
         descripcion="Elige una ruta en la pestaña Rutas para ver sus cobros" />
-    </View>
+    </Screen>
   );
 
   const q = busqueda.trim().toLowerCase();
@@ -38,7 +39,7 @@ export default function Cobros() {
     `${c.nombre} ${c.apellido}`.toLowerCase().includes(q) || c.documento.includes(q));
 
   return (
-    <View style={s.caja}>
+    <Screen edges={['top']} sinPadding>
       <BannerConexion />
       <View style={s.segmento}>
         {(['creditos', 'clientes'] as const).map((sec) => (
@@ -84,12 +85,11 @@ export default function Cobros() {
         </>
         )
       )}
-    </View>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  caja: { flex: 1, backgroundColor: theme.colors.fondo },
   segmento: { flexDirection: 'row', margin: theme.spacing(3), borderRadius: theme.radius.md,
     backgroundColor: theme.colors.borde, padding: theme.spacing(1) },
   segBoton: { flex: 1, padding: theme.spacing(2), borderRadius: theme.radius.sm, alignItems: 'center' },
