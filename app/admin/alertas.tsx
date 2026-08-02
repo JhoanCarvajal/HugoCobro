@@ -5,6 +5,7 @@ import { Button } from '../../src/components/ui/Button';
 import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { Card } from '../../src/components/ui/Card';
 import { EmptyState } from '../../src/components/ui/EmptyState';
+import { Screen } from '../../src/components/ui/Screen';
 import { ETIQUETA_ALERTA } from '../../src/features/alertas/etiquetas';
 import { resolverAlerta } from '../../src/features/alertas/alertasService';
 import { useAlertas } from '../../src/features/alertas/useAlertas';
@@ -41,25 +42,27 @@ export default function AdminAlertas() {
   const ordenadas = [...alertas].sort((a, b) => Number(a.resuelta) - Number(b.resuelta));
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.fondo }}>
-      <FlatList data={ordenadas} keyExtractor={(a) => a.id}
-        style={{ backgroundColor: theme.colors.fondo }} contentContainerStyle={{ padding: theme.spacing(3) }}
-        renderItem={({ item }) => (
-          <Card style={{ marginBottom: theme.spacing(2), opacity: item.resuelta ? 0.6 : 1 }}>
-            <View style={s.fila}>
-              <Badge texto={ETIQUETA_ALERTA[item.tipo]} tono={item.resuelta ? 'neutro' : 'peligro'} />
-              {item.resuelta && <Text style={s.resuelta}>Resuelta</Text>}
-            </View>
-            <Text style={s.detalle}>{item.detalle || 'Anomalía detectada'}</Text>
-            {!item.resuelta && (
-              <Button titulo="Marcar resuelta" variante="secundario" icono="ok"
-                onPress={() => { void marcarResuelta(item.id); }}
-                cargando={resolviendo.has(item.id)} deshabilitado={resolviendo.has(item.id)} />
-            )}
-          </Card>
-        )}
-        ListEmptyComponent={<EmptyState icono="ok" titulo="Sin alertas" descripcion="Todo en orden." />} />
-    </View>
+    <Screen edges={['bottom']} sinPadding>
+      <View style={{ flex: 1, backgroundColor: theme.colors.fondo }}>
+        <FlatList data={ordenadas} keyExtractor={(a) => a.id}
+          style={{ backgroundColor: theme.colors.fondo }} contentContainerStyle={{ padding: theme.spacing(3) }}
+          renderItem={({ item }) => (
+            <Card style={{ marginBottom: theme.spacing(2), opacity: item.resuelta ? 0.6 : 1 }}>
+              <View style={s.fila}>
+                <Badge texto={ETIQUETA_ALERTA[item.tipo]} tono={item.resuelta ? 'neutro' : 'peligro'} />
+                {item.resuelta && <Text style={s.resuelta}>Resuelta</Text>}
+              </View>
+              <Text style={s.detalle}>{item.detalle || 'Anomalía detectada'}</Text>
+              {!item.resuelta && (
+                <Button titulo="Marcar resuelta" variante="secundario" icono="ok"
+                  onPress={() => { void marcarResuelta(item.id); }}
+                  cargando={resolviendo.has(item.id)} deshabilitado={resolviendo.has(item.id)} />
+              )}
+            </Card>
+          )}
+          ListEmptyComponent={<EmptyState icono="ok" titulo="Sin alertas" descripcion="Todo en orden." />} />
+      </View>
+    </Screen>
   );
 }
 

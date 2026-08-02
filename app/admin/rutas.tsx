@@ -5,6 +5,7 @@ import { Button } from '../../src/components/ui/Button';
 import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { FormRuta } from '../../src/components/FormRuta';
+import { Screen } from '../../src/components/ui/Screen';
 import { actualizarRuta, crearRuta } from '../../src/features/rutas/rutasService';
 import { useRutas } from '../../src/features/rutas/useRutas';
 import { useUsuariosNegocio } from '../../src/features/usuarios/useUsuariosNegocio';
@@ -38,27 +39,33 @@ export default function AdminRutas() {
   }
 
   if (editando) {
-    return <FormRuta inicial={editando === 'nueva' ? undefined : editando} usuarios={usuarios}
-      guardando={guardando} onGuardar={(d, a) => { void guardar(d, a); }} />;
+    return (
+      <Screen edges={['bottom']} sinPadding>
+        <FormRuta inicial={editando === 'nueva' ? undefined : editando} usuarios={usuarios}
+          guardando={guardando} onGuardar={(d, a) => { void guardar(d, a); }} />
+      </Screen>
+    );
   }
 
   return (
-    <View style={s.caja}>
-      <FlatList data={rutas} keyExtractor={(r) => r.id} contentContainerStyle={{ padding: theme.spacing(3) }}
-        renderItem={({ item }) => (
-          <Pressable style={s.fila} onPress={() => setEditando(item)}>
-            <Text style={s.nombre}>{item.nombre}</Text>
-            {!item.activa && <Badge texto="INACTIVA" tono="neutro" />}
-          </Pressable>
-        )}
-        ListEmptyComponent={
-          <EmptyState icono="ruta" titulo="Sin rutas" descripcion="Crea la primera."
-            accion={{ titulo: 'Nueva ruta', onPress: () => setEditando('nueva') }} />
-        } />
-      <View style={{ padding: theme.spacing(3) }}>
-        <Button titulo="Nueva ruta" icono="agregar" onPress={() => setEditando('nueva')} />
+    <Screen edges={['bottom']} sinPadding>
+      <View style={s.caja}>
+        <FlatList data={rutas} keyExtractor={(r) => r.id} contentContainerStyle={{ padding: theme.spacing(3) }}
+          renderItem={({ item }) => (
+            <Pressable style={s.fila} onPress={() => setEditando(item)}>
+              <Text style={s.nombre}>{item.nombre}</Text>
+              {!item.activa && <Badge texto="INACTIVA" tono="neutro" />}
+            </Pressable>
+          )}
+          ListEmptyComponent={
+            <EmptyState icono="ruta" titulo="Sin rutas" descripcion="Crea la primera."
+              accion={{ titulo: 'Nueva ruta', onPress: () => setEditando('nueva') }} />
+          } />
+        <View style={{ padding: theme.spacing(3) }}>
+          <Button titulo="Nueva ruta" icono="agregar" onPress={() => setEditando('nueva')} />
+        </View>
       </View>
-    </View>
+    </Screen>
   );
 }
 
