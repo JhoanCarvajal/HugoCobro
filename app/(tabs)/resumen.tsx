@@ -30,7 +30,7 @@ export default function Resumen() {
   if (cargando) return <CargandoPantalla />;
   if (!tienePermiso(usuario, negocio, 'verResumenDiario')) {
     return (
-      <Screen>
+      <Screen edges={['top']}>
         <ScreenHeader titulo="Resumen" />
         <EmptyState icono="alerta" titulo="Sin permiso" descripcion="No tienes permiso para ver el resumen." />
       </Screen>
@@ -38,7 +38,7 @@ export default function Resumen() {
   }
   if (!ruta) {
     return (
-      <Screen>
+      <Screen edges={['top']}>
         <ScreenHeader titulo="Resumen" />
         <EmptyState icono="ruta" titulo="Selecciona una ruta" descripcion="Elige una ruta en la pestaña Rutas." />
       </Screen>
@@ -46,7 +46,7 @@ export default function Resumen() {
   }
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <ScreenHeader titulo="Resumen" />
       <ScrollView contentContainerStyle={{ paddingVertical: theme.spacing(3) }}>
         <View style={s.nav}>

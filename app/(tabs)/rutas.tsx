@@ -23,7 +23,7 @@ export default function Rutas() {
   if (cargando) return <CargandoPantalla />;
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <ScreenHeader titulo="Rutas" />
       <FlatList data={rutas} keyExtractor={(r) => r.id} contentContainerStyle={{ paddingVertical: theme.spacing(3) }}
         renderItem={({ item }) => (
