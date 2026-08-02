@@ -1,15 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../src/components/ui/Button';
+import { Screen } from '../src/components/ui/Screen';
 import { logout } from '../src/features/auth/authService';
 import { theme } from '../src/theme';
 
 export default function Suspendido() {
   return (
-    <View style={s.caja}>
-      <Text style={s.icono}>⏸️</Text>
-      <Text style={s.texto}>Su servicio está suspendido.{'\n'}Comuníquese con el superadministrador de la plataforma.</Text>
-      <Button titulo="Cerrar sesión" variante="secundario" onPress={() => { void logout(); }} />
-    </View>
+    <Screen sinPadding>
+      <View style={s.caja}>
+        <Text style={s.icono}>⏸️</Text>
+        <Text style={s.texto}>Su servicio está suspendido.{'\n'}Comuníquese con el superadministrador de la plataforma.</Text>
+        <Button titulo="Cerrar sesión" variante="secundario" onPress={() => { void logout(); }} />
+      </View>
+    </Screen>
   );
 }
 

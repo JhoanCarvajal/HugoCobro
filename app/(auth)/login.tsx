@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, Text } from 'react-native';
 import { Button } from '../../src/components/ui/Button';
+import { Screen } from '../../src/components/ui/Screen';
 import { TextField } from '../../src/components/ui/TextField';
 import { login } from '../../src/features/auth/authService';
 import { theme } from '../../src/theme';
@@ -31,16 +32,18 @@ export default function Login() {
   }
 
   return (
-    <KeyboardAvoidingView style={s.caja} behavior="padding">
-      <Text style={s.titulo}>HugoCobro</Text>
-      <TextField etiqueta="Correo" testID="email" autoCapitalize="none"
-        keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextField etiqueta="Contraseña" testID="clave" secureTextEntry
-        value={clave} onChangeText={setClave} />
-      {!!error && <Text style={s.error}>{error}</Text>}
-      <Button titulo="Entrar" onPress={entrar} cargando={cargando}
-        deshabilitado={!email.trim() || !clave} />
-    </KeyboardAvoidingView>
+    <Screen sinPadding>
+      <KeyboardAvoidingView style={s.caja} behavior="padding">
+        <Text style={s.titulo}>HugoCobro</Text>
+        <TextField etiqueta="Correo" testID="email" autoCapitalize="none"
+          keyboardType="email-address" value={email} onChangeText={setEmail} />
+        <TextField etiqueta="Contraseña" testID="clave" secureTextEntry
+          value={clave} onChangeText={setClave} />
+        {!!error && <Text style={s.error}>{error}</Text>}
+        <Button titulo="Entrar" onPress={entrar} cargando={cargando}
+          deshabilitado={!email.trim() || !clave} />
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
