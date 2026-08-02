@@ -5,6 +5,11 @@ import { useRutas } from '../rutas/useRutas';
 import { useResumenDia } from '../movimientos/useResumenDia';
 import { useAlertas } from '../alertas/useAlertas';
 import { useUsuariosNegocio } from '../usuarios/useUsuariosNegocio';
+import { useCreditosRuta } from '../creditos/useCreditosRuta';
+import { useCredito } from '../creditos/useCredito';
+import { useClientesRuta } from '../clientes/useClientesRuta';
+import { useCliente } from '../clientes/useCliente';
+import { useMovimientosDia } from '../movimientos/useMovimientosDia';
 import { observarCuadreVigente } from '../cuadres/cuadresService';
 import { useSessionStore } from '../../stores/sessionStore';
 import type { Usuario } from '../../types/models';
@@ -96,4 +101,44 @@ it('cuadresService.observarCuadreVigente: si la suscripción falla, emite toast.
   observarCuadreVigente({} as never, 'n1', 'r1', '2024-01-01', cb);
   ultimoOnError()(new Error('permiso denegado'));
   expect(mockToastError).toHaveBeenCalledWith(MENSAJE);
+});
+
+it('useCreditosRuta: si la suscripción falla, emite toast.error y deja cargando=false', async () => {
+  const { result } = await renderHook(() => useCreditosRuta('r1'));
+  await waitFor(() => expect(ultimoOnError()).toBeDefined());
+  await act(async () => ultimoOnError()(new Error('permiso denegado')));
+  expect(mockToastError).toHaveBeenCalledWith(MENSAJE);
+  expect(result.current.cargando).toBe(false);
+});
+
+it('useClientesRuta: si la suscripción falla, emite toast.error y deja cargando=false', async () => {
+  const { result } = await renderHook(() => useClientesRuta('r1', 'todos'));
+  await waitFor(() => expect(ultimoOnError()).toBeDefined());
+  await act(async () => ultimoOnError()(new Error('permiso denegado')));
+  expect(mockToastError).toHaveBeenCalledWith(MENSAJE);
+  expect(result.current.cargando).toBe(false);
+});
+
+it('useMovimientosDia: si la suscripción falla, emite toast.error y deja cargando=false', async () => {
+  const { result } = await renderHook(() => useMovimientosDia('r1', '2024-01-01'));
+  await waitFor(() => expect(ultimoOnError()).toBeDefined());
+  await act(async () => ultimoOnError()(new Error('permiso denegado')));
+  expect(mockToastError).toHaveBeenCalledWith(MENSAJE);
+  expect(result.current.cargando).toBe(false);
+});
+
+it('useCredito: si la suscripción falla, emite toast.error y deja cargando=false', async () => {
+  const { result } = await renderHook(() => useCredito('c1'));
+  await waitFor(() => expect(ultimoOnError()).toBeDefined());
+  await act(async () => ultimoOnError()(new Error('permiso denegado')));
+  expect(mockToastError).toHaveBeenCalledWith(MENSAJE);
+  expect(result.current.cargando).toBe(false);
+});
+
+it('useCliente: si la suscripción falla, emite toast.error y deja cargando=false', async () => {
+  const { result } = await renderHook(() => useCliente('cl1'));
+  await waitFor(() => expect(ultimoOnError()).toBeDefined());
+  await act(async () => ultimoOnError()(new Error('permiso denegado')));
+  expect(mockToastError).toHaveBeenCalledWith(MENSAJE);
+  expect(result.current.cargando).toBe(false);
 });

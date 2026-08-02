@@ -2,6 +2,7 @@ import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestor
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
 import { useSessionStore } from '../../stores/sessionStore';
+import { toast } from '../../stores/toastStore';
 import type { Movimiento } from '../../types/models';
 
 function aMillis(v: unknown): number {
@@ -21,6 +22,9 @@ export function useMovimientosDia(rutaId: string | null, fechaDia: string) {
         id: d.id, ...d.data(), fecha: aMillis(d.data().fecha), creadoEn: aMillis(d.data().creadoEn),
       }) as Movimiento));
       setCargando(false);
+    }, (_e) => {
+      setCargando(false);
+      toast.error('No se pudieron cargar los datos en tiempo real');
     });
   }, [negocioId, rutaId, fechaDia]);
   return { movimientos, cargando };
