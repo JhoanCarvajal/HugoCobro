@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FormCliente } from '../../src/components/FormCliente';
+import { Screen } from '../../src/components/ui/Screen';
 import { crearCliente } from '../../src/features/clientes/clientesService';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { db } from '../../src/lib/firebase';
@@ -30,5 +31,9 @@ export default function NuevoCliente() {
     }
   }
 
-  return <FormCliente conectado={conectado} guardando={guardando} onGuardar={(d) => { void guardar(d); }} />;
+  return (
+    <Screen sinPadding>
+      <FormCliente conectado={conectado} guardando={guardando} onGuardar={(d) => { void guardar(d); }} />
+    </Screen>
+  );
 }

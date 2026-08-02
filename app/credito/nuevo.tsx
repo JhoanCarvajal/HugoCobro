@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FormCredito } from '../../src/components/FormCredito';
+import { Screen } from '../../src/components/ui/Screen';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { crearCredito } from '../../src/features/creditos/creditosService';
 import { db } from '../../src/lib/firebase';
@@ -33,5 +34,9 @@ export default function NuevoCredito() {
     }
   }
 
-  return <FormCredito conectado={conectado} guardando={guardando} onCrear={(d) => { void crear(d); }} />;
+  return (
+    <Screen sinPadding>
+      <FormCredito conectado={conectado} guardando={guardando} onCrear={(d) => { void crear(d); }} />
+    </Screen>
+  );
 }
