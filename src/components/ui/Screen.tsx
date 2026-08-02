@@ -3,16 +3,22 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 
-export function Screen(p: { children: ReactNode; sinPadding?: boolean }) {
+export type BordeSeguro = 'top' | 'bottom';
+
+export function paddingSafe(
+  insets: { top: number; bottom: number },
+  edges: BordeSeguro[] = ['top', 'bottom'],
+) {
+  return {
+    paddingTop: edges.includes('top') ? insets.top : 0,
+    paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
+  };
+}
+
+export function Screen(p: { children: ReactNode; sinPadding?: boolean; edges?: BordeSeguro[] }) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      style={[
-        s.base,
-        { paddingTop: insets.top, paddingBottom: insets.bottom },
-        !p.sinPadding && s.padding,
-      ]}
-    >
+    <View style={[s.base, paddingSafe(insets, p.edges), !p.sinPadding && s.padding]}>
       {p.children}
     </View>
   );
