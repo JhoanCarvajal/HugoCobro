@@ -8,6 +8,9 @@ const mockUseConectividad = jest.fn(() => true);
 const mockEncolarMovimientoCaja = jest.fn();
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 20, bottom: 10, left: 0, right: 0 }),
+}));
 jest.mock('../../../src/lib/firebase', () => ({ db: {}, functions: {} }));
 jest.mock('../../../src/config/modo', () => ({ MODO_OFFLINE_HABILITADO: true }));
 jest.mock('../../../src/features/conexion/useConectividad', () => ({

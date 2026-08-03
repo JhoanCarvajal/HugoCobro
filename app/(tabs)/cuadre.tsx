@@ -37,7 +37,7 @@ export default function CuadreScreen() {
 
   if (!tienePermiso(usuario, negocio, 'hacerCuadre')) {
     return (
-      <Screen>
+      <Screen edges={['top']}>
         <ScreenHeader titulo="Cuadre" />
         <EmptyState icono="alerta" titulo="Sin permiso" descripcion="No tienes permiso para hacer cuadres." />
       </Screen>
@@ -45,7 +45,7 @@ export default function CuadreScreen() {
   }
   if (!ruta) {
     return (
-      <Screen>
+      <Screen edges={['top']}>
         <ScreenHeader titulo="Cuadre" />
         <EmptyState icono="ruta" titulo="Selecciona una ruta" descripcion="Elige una ruta en la pestaña Rutas." />
       </Screen>
@@ -72,7 +72,7 @@ export default function CuadreScreen() {
   }
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <ScreenHeader titulo="Cuadre" />
       <ScrollView contentContainerStyle={{ paddingVertical: theme.spacing(3) }}>
         <View style={s.nav}>

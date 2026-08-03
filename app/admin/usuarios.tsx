@@ -5,6 +5,7 @@ import { Button } from '../../src/components/ui/Button';
 import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { FormUsuario } from '../../src/components/FormUsuario';
+import { Screen } from '../../src/components/ui/Screen';
 import { crearUsuario, editarUsuario } from '../../src/features/usuarios/usuariosService';
 import { useUsuariosNegocio } from '../../src/features/usuarios/useUsuariosNegocio';
 import { functions } from '../../src/lib/firebase';
@@ -47,31 +48,37 @@ export default function AdminUsuarios() {
   }
 
   if (editando) {
-    return <FormUsuario inicial={editando === 'nuevo' ? undefined : editando} guardando={guardando}
-      onCrear={(d) => { void crear(d); }}
-      onEditar={(d) => { if (editando !== 'nuevo') void editar(editando.uid, d); }} />;
+    return (
+      <Screen edges={['bottom']} sinPadding>
+        <FormUsuario inicial={editando === 'nuevo' ? undefined : editando} guardando={guardando}
+          onCrear={(d) => { void crear(d); }}
+          onEditar={(d) => { if (editando !== 'nuevo') void editar(editando.uid, d); }} />
+      </Screen>
+    );
   }
 
   return (
-    <View style={s.caja}>
-      <FlatList data={usuarios} keyExtractor={(u) => u.uid} contentContainerStyle={{ padding: theme.spacing(3) }}
-        renderItem={({ item }) => (
-          <Pressable style={s.fila} onPress={() => item.rol !== 'admin' && setEditando(item)}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.nombre}>{item.nombre} {item.apellido}</Text>
-              <Text style={s.detalle}>{ROLES[item.rol] ?? item.rol}</Text>
-            </View>
-            {!item.activo && <Badge texto="INACTIVO" tono="peligro" />}
-          </Pressable>
-        )}
-        ListEmptyComponent={
-          <EmptyState icono="cliente" titulo="Sin usuarios"
-            accion={{ titulo: 'Nuevo usuario', onPress: () => setEditando('nuevo') }} />
-        } />
-      <View style={{ padding: theme.spacing(3) }}>
-        <Button titulo="Nuevo usuario" icono="agregar" onPress={() => setEditando('nuevo')} />
+    <Screen edges={['bottom']} sinPadding>
+      <View style={s.caja}>
+        <FlatList data={usuarios} keyExtractor={(u) => u.uid} contentContainerStyle={{ padding: theme.spacing(3) }}
+          renderItem={({ item }) => (
+            <Pressable style={s.fila} onPress={() => item.rol !== 'admin' && setEditando(item)}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.nombre}>{item.nombre} {item.apellido}</Text>
+                <Text style={s.detalle}>{ROLES[item.rol] ?? item.rol}</Text>
+              </View>
+              {!item.activo && <Badge texto="INACTIVO" tono="peligro" />}
+            </Pressable>
+          )}
+          ListEmptyComponent={
+            <EmptyState icono="cliente" titulo="Sin usuarios"
+              accion={{ titulo: 'Nuevo usuario', onPress: () => setEditando('nuevo') }} />
+          } />
+        <View style={{ padding: theme.spacing(3) }}>
+          <Button titulo="Nuevo usuario" icono="agregar" onPress={() => setEditando('nuevo')} />
+        </View>
       </View>
-    </View>
+    </Screen>
   );
 }
 

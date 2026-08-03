@@ -8,6 +8,9 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'cl1' }),
   useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
 }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 20, bottom: 10, left: 0, right: 0 }),
+}));
 jest.mock('../../../src/lib/firebase', () => ({ db: {} }));
 jest.mock('../../../src/features/conexion/useConectividad', () => ({ useConectividad: () => true }));
 jest.mock('../../../src/features/clientes/useCliente', () => ({ useCliente: () => mockUseCliente() }));

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
+import { Screen } from '../../src/components/ui/Screen';
 import { ETIQUETA_PERMISO, LLAVES_PERMISOS } from '../../src/features/permisos/etiquetas';
 import { db } from '../../src/lib/firebase';
 import { toast } from '../../src/stores/toastStore';
@@ -41,25 +42,27 @@ export default function AdminPermisos() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: theme.colors.fondo }} contentContainerStyle={{ padding: theme.spacing(3) }}>
-      <View style={s.cabecera}>
-        <Text style={[s.colPermiso, s.th]}>Permiso</Text>
-        <Text style={s.th}>Superv.</Text>
-        <Text style={s.th}>Trabaj.</Text>
-      </View>
-      <Card>
-        {LLAVES_PERMISOS.map((llave) => (
-          <View key={llave} style={s.fila}>
-            <Text style={s.colPermiso}>{ETIQUETA_PERMISO[llave]}</Text>
-            <Switch value={matriz.supervisor[llave]} onValueChange={() => alternar('supervisor', llave)} />
-            <Switch value={matriz.trabajador[llave]} onValueChange={() => alternar('trabajador', llave)} />
-          </View>
-        ))}
-      </Card>
-      <View style={{ marginTop: theme.spacing(4) }}>
-        <Button titulo="Guardar permisos" onPress={() => { void guardar(); }} cargando={guardando} />
-      </View>
-    </ScrollView>
+    <Screen edges={['bottom']} sinPadding>
+      <ScrollView style={{ backgroundColor: theme.colors.fondo }} contentContainerStyle={{ padding: theme.spacing(3) }}>
+        <View style={s.cabecera}>
+          <Text style={[s.colPermiso, s.th]}>Permiso</Text>
+          <Text style={s.th}>Superv.</Text>
+          <Text style={s.th}>Trabaj.</Text>
+        </View>
+        <Card>
+          {LLAVES_PERMISOS.map((llave) => (
+            <View key={llave} style={s.fila}>
+              <Text style={s.colPermiso}>{ETIQUETA_PERMISO[llave]}</Text>
+              <Switch value={matriz.supervisor[llave]} onValueChange={() => alternar('supervisor', llave)} />
+              <Switch value={matriz.trabajador[llave]} onValueChange={() => alternar('trabajador', llave)} />
+            </View>
+          ))}
+        </Card>
+        <View style={{ marginTop: theme.spacing(4) }}>
+          <Button titulo="Guardar permisos" onPress={() => { void guardar(); }} cargando={guardando} />
+        </View>
+      </ScrollView>
+    </Screen>
   );
 }
 

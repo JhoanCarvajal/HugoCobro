@@ -40,7 +40,7 @@ export default function Perfil() {
 
   if (!usuario) return <CargandoPantalla />;
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <ScreenHeader titulo="Perfil" />
       <View style={s.caja}>
         <Card>

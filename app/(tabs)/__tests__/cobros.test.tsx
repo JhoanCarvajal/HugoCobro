@@ -7,6 +7,9 @@ const mockCreditos = jest.fn(() => ({ creditos: [], cargando: false }));
 const mockClientes = jest.fn(() => ({ clientes: [], cargando: false }));
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 20, bottom: 10, left: 0, right: 0 }),
+}));
 jest.mock('../../../src/features/creditos/useCreditosRuta', () => ({ useCreditosRuta: () => mockCreditos() }));
 jest.mock('../../../src/features/clientes/useClientesRuta', () => ({ useClientesRuta: () => mockClientes() }));
 

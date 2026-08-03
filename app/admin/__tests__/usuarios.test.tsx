@@ -9,6 +9,9 @@ const mockToastError = jest.fn();
 const mockToastExito = jest.fn();
 
 jest.mock('../../../src/lib/firebase', () => ({ db: {}, functions: {} }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 20, bottom: 10, left: 0, right: 0 }),
+}));
 jest.mock('../../../src/features/usuarios/useUsuariosNegocio', () => ({
   useUsuariosNegocio: () => mockUseUsuariosNegocio(),
 }));

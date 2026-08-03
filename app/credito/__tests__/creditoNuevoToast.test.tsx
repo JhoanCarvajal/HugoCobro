@@ -14,6 +14,9 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ back: () => mockBack(), push: jest.fn() }),
   useLocalSearchParams: () => mockUseLocalSearchParams(),
 }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 20, bottom: 10, left: 0, right: 0 }),
+}));
 jest.mock('../../../src/lib/firebase', () => ({ db: {}, functions: {} }));
 jest.mock('../../../src/features/conexion/useConectividad', () => ({
   useConectividad: () => mockUseConectividad(),

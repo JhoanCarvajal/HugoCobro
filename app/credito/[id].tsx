@@ -11,6 +11,7 @@ import { CargandoPantalla } from '../../src/components/ui/CargandoPantalla';
 import { Card } from '../../src/components/ui/Card';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Money } from '../../src/components/ui/Money';
+import { Screen } from '../../src/components/ui/Screen';
 import { tienePermiso } from '../../src/features/auth/permisos';
 import { useConectividad } from '../../src/features/conexion/useConectividad';
 import { useCredito } from '../../src/features/creditos/useCredito';
@@ -130,52 +131,58 @@ export default function DetalleCredito() {
   const pendientesDeEste = pendientes.filter((p) => p.creditoId === credito.id);
 
   if (refinanciando && credito) {
-    return <FormRefinanciar credito={credito} conectado={conectado} guardando={guardandoRef}
-      onRefinanciar={(d) => { void hacerRefinanciar(d); }} onCancelar={() => setRefinanciando(false)} />;
+    return (
+      <Screen sinPadding>
+        <FormRefinanciar credito={credito} conectado={conectado} guardando={guardandoRef}
+          onRefinanciar={(d) => { void hacerRefinanciar(d); }} onCancelar={() => setRefinanciando(false)} />
+      </Screen>
+    );
   }
 
   return (
-    <View style={s.caja}>
-      <Card style={{ margin: theme.spacing(3) }}>
-        <Text style={s.nombre}>{credito.nombreCliente}</Text>
-        <Text style={s.detalle}>Prestado {formatearMoneda(credito.montoPrestado)} al {credito.interesPct}% · {credito.numCuotas} cuotas {credito.tipoCobro.toLowerCase().replace('_', ' ')}</Text>
-        <View style={s.filaSaldo}>
-          <Text style={s.detalle}>Saldo pendiente</Text>
-          <Money valor={credito.saldoPendiente} grande />
-        </View>
-        {credito.estado !== 'ACTIVO' && <Badge texto={credito.estado} tono="neutro" />}
-        <Button titulo={`Cobrar (cuota ${formatearMoneda(credito.valorCuota)})`}
-          onPress={() => setModal(true)}
-          deshabilitado={credito.estado !== 'ACTIVO' || tope <= 0 || (!MODO_OFFLINE_HABILITADO && !conectado) || cobrando} />
-        {puedeRefinanciar && credito.estado === 'ACTIVO' && credito.saldoPendiente > 0 && (
-          <Button titulo="Refinanciar" variante="secundario" onPress={() => setRefinanciando(true)} />
-        )}
-      </Card>
-      <Text style={s.subtitulo}>Abonos</Text>
-      <FlatList data={abonos} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: theme.spacing(3) }}
-        ListHeaderComponent={MODO_OFFLINE_HABILITADO && pendientesDeEste.length ? (
-          <Text style={s.pendiente}>🕓 {pendientesDeEste.length} abono(s) sin sincronizar</Text>) : null}
-        renderItem={({ item }) => (
-          <View style={s.filaAbono}>
-            <Text style={s.detalle}>{item.fechaDia}{item.estado === 'ANULADO' ? ' · ANULADO' : ''}</Text>
-            <Money valor={item.monto} />
-            {puedeAnular && item.estado === 'VIGENTE' && TIPOS_ANULABLES.includes(item.tipo) && (
-              <Pressable onPress={() => setAnulandoAbono(item)} style={s.anular}>
-                <Text style={s.anularTexto}>Anular</Text>
-              </Pressable>
-            )}
+    <Screen sinPadding>
+      <View style={s.caja}>
+        <Card style={{ margin: theme.spacing(3) }}>
+          <Text style={s.nombre}>{credito.nombreCliente}</Text>
+          <Text style={s.detalle}>Prestado {formatearMoneda(credito.montoPrestado)} al {credito.interesPct}% · {credito.numCuotas} cuotas {credito.tipoCobro.toLowerCase().replace('_', ' ')}</Text>
+          <View style={s.filaSaldo}>
+            <Text style={s.detalle}>Saldo pendiente</Text>
+            <Money valor={credito.saldoPendiente} grande />
           </View>
-        )}
-        ListEmptyComponent={<EmptyState icono="cobrar" titulo="Sin abonos aún" />} />
-      <ModalCobrar visible={modal} credito={credito} tope={tope} enviando={cobrando}
-        onCobrar={cobrar} onCerrar={() => setModal(false)} />
-      <ModalAnular visible={anulandoAbono !== null} enviando={anulandoAbonoEnvio}
-        etiqueta={anulandoAbono ? `Abono ${formatearMoneda(anulandoAbono.monto)}` : ''}
-        onAnular={(m) => { void anularAbono(m); }} onCerrar={() => setAnulandoAbono(null)} />
-      <View style={{ padding: theme.spacing(3) }}>
-        <Button titulo="Volver" variante="secundario" onPress={() => router.back()} />
+          {credito.estado !== 'ACTIVO' && <Badge texto={credito.estado} tono="neutro" />}
+          <Button titulo={`Cobrar (cuota ${formatearMoneda(credito.valorCuota)})`}
+            onPress={() => setModal(true)}
+            deshabilitado={credito.estado !== 'ACTIVO' || tope <= 0 || (!MODO_OFFLINE_HABILITADO && !conectado) || cobrando} />
+          {puedeRefinanciar && credito.estado === 'ACTIVO' && credito.saldoPendiente > 0 && (
+            <Button titulo="Refinanciar" variante="secundario" onPress={() => setRefinanciando(true)} />
+          )}
+        </Card>
+        <Text style={s.subtitulo}>Abonos</Text>
+        <FlatList data={abonos} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: theme.spacing(3) }}
+          ListHeaderComponent={MODO_OFFLINE_HABILITADO && pendientesDeEste.length ? (
+            <Text style={s.pendiente}>🕓 {pendientesDeEste.length} abono(s) sin sincronizar</Text>) : null}
+          renderItem={({ item }) => (
+            <View style={s.filaAbono}>
+              <Text style={s.detalle}>{item.fechaDia}{item.estado === 'ANULADO' ? ' · ANULADO' : ''}</Text>
+              <Money valor={item.monto} />
+              {puedeAnular && item.estado === 'VIGENTE' && TIPOS_ANULABLES.includes(item.tipo) && (
+                <Pressable onPress={() => setAnulandoAbono(item)} style={s.anular}>
+                  <Text style={s.anularTexto}>Anular</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+          ListEmptyComponent={<EmptyState icono="cobrar" titulo="Sin abonos aún" />} />
+        <ModalCobrar visible={modal} credito={credito} tope={tope} enviando={cobrando}
+          onCobrar={cobrar} onCerrar={() => setModal(false)} />
+        <ModalAnular visible={anulandoAbono !== null} enviando={anulandoAbonoEnvio}
+          etiqueta={anulandoAbono ? `Abono ${formatearMoneda(anulandoAbono.monto)}` : ''}
+          onAnular={(m) => { void anularAbono(m); }} onCerrar={() => setAnulandoAbono(null)} />
+        <View style={{ padding: theme.spacing(3) }}>
+          <Button titulo="Volver" variante="secundario" onPress={() => router.back()} />
+        </View>
       </View>
-    </View>
+    </Screen>
   );
 }
 
