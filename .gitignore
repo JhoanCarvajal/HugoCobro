@@ -63,3 +63,7 @@ database-debug.log
 
 # APKs de build local (eas build --local)
 builds/
+
+# Llaves de servicio de Firebase (NUNCA versionar)
+*-firebase-adminsdk-*.json
+service-account*.json
