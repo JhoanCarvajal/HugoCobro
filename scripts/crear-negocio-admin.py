@@ -5,7 +5,8 @@ Crea un negocio + admin en HugoCobro (PRODUCCIÓN) de forma interactiva.
 Envuelve el comando:
     node scripts/superadmin.mjs crear-negocio-admin <negocio> <email> <clave> <nombre> <apellido>
 
-Uso:
+Uso (exporta antes la ruta de tu llave de servicio):
+    export GOOGLE_APPLICATION_CREDENTIALS="/ruta/a/tu/llave-servicio.json"
     python3 scripts/crear-negocio-admin.py
 """
 import getpass
@@ -14,9 +15,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-# ── Configuración por defecto (edita estas dos líneas si cambian) ───────────
-RUTA_LLAVE = "/Users/jhoancarvajal/Downloads/hugocobro-42dce-firebase-adminsdk-fbsvc-e8f29da223.json"
-PROYECTO = "hugocobro-42dce"
+# ── Configuración ───────────────────────────────────────────────────────────
+# La ruta de la llave de servicio se toma de GOOGLE_APPLICATION_CREDENTIALS
+# (no se versiona ninguna ruta personal en el repo). Expórtala una vez en tu
+# shell (p. ej. ~/.zshrc):
+#   export GOOGLE_APPLICATION_CREDENTIALS="/ruta/a/tu/llave-servicio.json"
+RUTA_LLAVE = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+PROYECTO = os.environ.get("GCLOUD_PROJECT", "hugocobro-42dce")
 # ────────────────────────────────────────────────────────────────────────────
 
 RAIZ_REPO = Path(__file__).resolve().parent.parent
@@ -64,11 +69,14 @@ def main():
     print("=== Crear negocio + admin en HugoCobro (PRODUCCIÓN) ===\n")
 
     # Verificaciones previas
-    if not Path(RUTA_LLAVE).is_file():
+    if not RUTA_LLAVE:
         sys.exit(
-            f"❌ No se encontró la llave de servicio en:\n   {RUTA_LLAVE}\n"
-            "   Edita la constante RUTA_LLAVE al inicio de este script."
+            "❌ Falta la ruta de la llave de servicio.\n"
+            "   Exporta GOOGLE_APPLICATION_CREDENTIALS con la ruta de tu llave, por ejemplo:\n"
+            '   export GOOGLE_APPLICATION_CREDENTIALS="/ruta/a/tu/llave-servicio.json"'
         )
+    if not Path(RUTA_LLAVE).is_file():
+        sys.exit(f"❌ No se encontró la llave de servicio en:\n   {RUTA_LLAVE}")
     if not SCRIPT_NODE.is_file():
         sys.exit(f"❌ No se encontró el script node en:\n   {SCRIPT_NODE}")
 
