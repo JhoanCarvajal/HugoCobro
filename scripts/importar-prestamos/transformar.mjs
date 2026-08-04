@@ -130,3 +130,52 @@ export function construirMovimientos(e, ctx) {
   }
   return movs;
 }
+
+export const DIRECCION = {
+  INVERSION: 1, INGRESO: 1, ABONO: 1,
+  RETIRO: -1, GASTO: -1, DESEMBOLSO: -1,
+  REFINANCIACION: 0, ANULACION: 0,
+};
+
+export const CAMPO_RESUMEN = {
+  ABONO: 'cobrado', GASTO: 'gastado', INGRESO: 'ingresado',
+  INVERSION: 'invertido', RETIRO: 'retirado', DESEMBOLSO: 'prestado',
+};
+
+export const CONTADOR_RESUMEN = {
+  ABONO: 'numAbonos', GASTO: 'numGastos', INGRESO: 'numIngresos',
+  INVERSION: 'numInversiones', RETIRO: 'numRetiros', DESEMBOLSO: 'numDesembolsos',
+};
+
+export const RESUMEN_CERO = {
+  cobrado: 0, gastado: 0, ingresado: 0, invertido: 0, retirado: 0, prestado: 0,
+  numAbonos: 0, numGastos: 0, numIngresos: 0, numInversiones: 0, numRetiros: 0, numDesembolsos: 0,
+};
+
+// Recalcula saldoActual y resumenesDiarios desde CERO sobre el conjunto completo de
+// movimientos VIGENTES de la ruta. Idempotente (no incrementa). Replica la fórmula de
+// functions/src/handlers/derivados.ts: saldoInicioDia = saldoFinDia - neto.
+export function calcularAgregados(movimientos, rutaId) {
+  const porDia = new Map();
+  for (const m of movimientos) {
+    if (!porDia.has(m.fechaDia)) porDia.set(m.fechaDia, []);
+    porDia.get(m.fechaDia).push(m);
+  }
+  const dias = [...porDia.keys()].sort(); // 'YYYY-MM-DD' ordena cronológicamente
+  let saldo = 0;
+  const resumenes = [];
+  for (const dia of dias) {
+    const r = { rutaId, fechaDia: dia, ...RESUMEN_CERO, saldoInicioDia: saldo, saldoFinDia: 0 };
+    for (const m of porDia.get(dia)) {
+      if (!m.afectaCaja) continue;
+      const campo = CAMPO_RESUMEN[m.tipo];
+      const contador = CONTADOR_RESUMEN[m.tipo];
+      if (campo) r[campo] += m.monto;
+      if (contador) r[contador] += 1;
+      saldo += DIRECCION[m.tipo] * m.monto;
+    }
+    r.saldoFinDia = saldo;
+    resumenes.push(r);
+  }
+  return { saldoActual: saldo, resumenes };
+}

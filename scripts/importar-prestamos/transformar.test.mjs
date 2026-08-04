@@ -7,6 +7,7 @@ import {
   TIPO_COBRO, NUM_CUOTAS,
   partirNombre, documentoFicticio, telefonoFicticio,
   mapearCliente, mapearCredito, construirMovimientos,
+  calcularAgregados,
 } from './transformar.mjs';
 
 test('dataset tiene 14 entradas con IDs únicos', () => {
@@ -144,4 +145,44 @@ test('construirMovimientos: pagado → DESEMBOLSO + ABONO por totalAPagar', () =
   assert.equal(abono.id, 'imp-CLI-001-abono');
   assert.equal(abono.monto, 120000);
   assert.equal(abono.fechaDia, '2026-07-21');
+});
+
+test('calcularAgregados: un desembolso deja caja negativa y resumen del día', () => {
+  const movs = [{ tipo: 'DESEMBOLSO', monto: 100000, afectaCaja: true, fechaDia: '2026-07-20' }];
+  const { saldoActual, resumenes } = calcularAgregados(movs, 'ruta1');
+  assert.equal(saldoActual, -100000);
+  assert.equal(resumenes.length, 1);
+  const r = resumenes[0];
+  assert.equal(r.rutaId, 'ruta1');
+  assert.equal(r.fechaDia, '2026-07-20');
+  assert.equal(r.prestado, 100000);
+  assert.equal(r.numDesembolsos, 1);
+  assert.equal(r.cobrado, 0);
+  assert.equal(r.saldoInicioDia, 0);
+  assert.equal(r.saldoFinDia, -100000);
+});
+
+test('calcularAgregados: días ordenados, saldoInicioDia encadena con el día previo', () => {
+  const movs = [
+    { tipo: 'ABONO', monto: 30000, afectaCaja: true, fechaDia: '2026-07-21' },
+    { tipo: 'DESEMBOLSO', monto: 100000, afectaCaja: true, fechaDia: '2026-07-20' },
+  ];
+  const { saldoActual, resumenes } = calcularAgregados(movs, 'ruta1');
+  assert.equal(saldoActual, -70000);
+  assert.deepEqual(resumenes.map((r) => r.fechaDia), ['2026-07-20', '2026-07-21']);
+  assert.equal(resumenes[1].saldoInicioDia, -100000);
+  assert.equal(resumenes[1].saldoFinDia, -70000);
+  assert.equal(resumenes[1].cobrado, 30000);
+  assert.equal(resumenes[1].numAbonos, 1);
+});
+
+test('calcularAgregados: saldoInicioDia = saldoFinDia - neto (fórmula derivados.ts)', () => {
+  const movs = [
+    { tipo: 'DESEMBOLSO', monto: 100000, afectaCaja: true, fechaDia: '2026-07-20' },
+    { tipo: 'ABONO', monto: 20000, afectaCaja: true, fechaDia: '2026-07-20' },
+  ];
+  const { resumenes } = calcularAgregados(movs, 'ruta1');
+  const r = resumenes[0];
+  const neto = r.cobrado + r.ingresado + r.invertido - r.gastado - r.retirado - r.prestado;
+  assert.equal(r.saldoInicioDia, r.saldoFinDia - neto);
 });
