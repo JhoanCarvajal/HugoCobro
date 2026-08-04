@@ -67,3 +67,6 @@ builds/
 # Llaves de servicio de Firebase (NUNCA versionar)
 *-firebase-adminsdk-*.json
 service-account*.json
+
+# import de préstamos de prueba (preview local)
+import-preview.json
