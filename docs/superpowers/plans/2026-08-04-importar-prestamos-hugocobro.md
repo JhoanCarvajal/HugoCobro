@@ -929,8 +929,9 @@ export GCLOUD_PROJECT=hugocobro-42dce
 node scripts/importar-prestamos.mjs --commit
 ```
 3. Revisar la tabla de números impresa (debe mostrar `porCobrar: 10703800`, `saldoActual: -9642000`) y escribir `si` para confirmar.
-4. **Verificación post-import:** abrir la app como `admin@hugocobro.app` y comprobar: 14 clientes en la ruta, 11 créditos activos + 3 pagados, y el módulo de caja mostrando `saldoActual` ≈ −$9.642.000. Cotejar el total por cobrar contra `prestamos.md`.
-5. Si algo quedó mal, re-ejecutar es seguro (idempotente): corrige el dataset y vuelve a correr `--commit`.
+4. **Segunda corrida (obligatoria):** volver a correr `node scripts/importar-prestamos.mjs --commit` con el mismo dataset y confirmar de nuevo con `si`. El trigger `onMovimientoCreado` recalcula `saldoInicioDia/saldoFinDia` tras la primera corrida y los deja planos (todos en el saldo global); la segunda corrida solo hace *updates* (no dispara el trigger otra vez) y deja el recálculo del propio script como palabra final sobre los saldos por-día.
+5. **Verificación post-import:** abrir la app como `admin@hugocobro.app` y comprobar: 14 clientes en la ruta, 11 créditos activos + 3 pagados, y el módulo de caja mostrando `saldoActual` ≈ −$9.642.000. Cotejar el total por cobrar contra `prestamos.md`.
+6. Si algo quedó mal, re-ejecutar es seguro (idempotente): corrige el dataset y vuelve a correr `--commit`.
 
 ---
 

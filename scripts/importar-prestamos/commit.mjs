@@ -17,8 +17,10 @@ export async function descubrirDestino(auth, db) {
   const rutasCol = db.collection(`negocios/${negocioId}/rutas`);
   const activasSnap = await rutasCol.where('activa', '==', true).limit(1).get();
   let rutaId;
+  let rutaNombre;
   if (!activasSnap.empty) {
     rutaId = activasSnap.docs[0].id;
+    rutaNombre = activasSnap.docs[0].data().nombre;
   } else {
     const rutaRef = rutasCol.doc();
     await rutaRef.set({
@@ -31,9 +33,10 @@ export async function descubrirDestino(auth, db) {
       creadoPor: uid,
     });
     rutaId = rutaRef.id;
+    rutaNombre = 'Préstamos personales';
     console.log(`Ruta creada: ${rutaId} ("Préstamos personales")`);
   }
-  return { uid, negocioId, rutaId };
+  return { uid, negocioId, rutaId, rutaNombre };
 }
 
 export function movParaFirestore(mov, Timestamp) {
@@ -45,9 +48,8 @@ export function movParaFirestore(mov, Timestamp) {
   };
 }
 
-export async function escribirPlan(db, negocioId, plan, Timestamp) {
+export async function escribirPlan(db, negocioId, plan, Timestamp, rutaId) {
   const base = `negocios/${negocioId}`;
-  const rutaId = plan.clientes[0].rutaId;
 
   // Batch 1: clientes, créditos, movimientos (IDs determinísticos → idempotente).
   const b1 = db.batch();
@@ -101,7 +103,7 @@ export async function commit(clientes) {
   const ctx = await descubrirDestino(auth, db);
   const plan = construirPlan(clientes, ctx);
 
-  console.log(`\nDestino: proyecto "${projectId}", negocio ${ctx.negocioId}, ruta ${ctx.rutaId}`);
+  console.log(`\nDestino: proyecto "${projectId}", negocio ${ctx.negocioId}, ruta ${ctx.rutaId} ("${ctx.rutaNombre}")`);
   console.table(resumenNumeros(plan));
 
   const rl = createInterface({ input, output });
@@ -112,7 +114,10 @@ export async function commit(clientes) {
     return;
   }
 
-  const res = await escribirPlan(db, ctx.negocioId, plan, Timestamp);
+  const res = await escribirPlan(db, ctx.negocioId, plan, Timestamp, ctx.rutaId);
   console.log(`\nListo. saldoActual de la ruta = ${res.saldoActual}; resúmenes diarios = ${res.resumenesEscritos}.`);
   console.log('Verifica en la app como admin@hugocobro.app: clientes, créditos y módulo de caja.');
+
+  console.log('\n⚠️  Los saldos por-día de la caja (saldoInicioDia/saldoFinDia) los recalcula el trigger onMovimientoCreado DESPUÉS de esta corrida y pueden quedar planos (todos en el saldo global).');
+  console.log('   Corre `--commit` una SEGUNDA vez con el mismo dataset para dejarlos correctos: la 2ª corrida hace updates (no creates) y NO re-dispara el trigger, así el recálculo del script queda como palabra final.');
 }

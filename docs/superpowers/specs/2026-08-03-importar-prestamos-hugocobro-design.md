@@ -188,3 +188,4 @@ El script imprime un resumen final para cotejar contra el `.md`:
 | Forma de `resumenesDiarios` incorrecta | Derivar campos del tipo `ResumenDiario` y de `direccion.ts` antes de escribir |
 | Negocio sin ruta | El script crea `"Préstamos personales"` si no hay ninguna |
 | Re-ejecución descuadra caja | Recalcular `saldoActual`/`resumenesDiarios` (set absoluto), no incrementar |
+| Trigger `onMovimientoCreado` pisa `saldoInicioDia/saldoFinDia` por-día tras la 1ª escritura | Correr `--commit` dos veces (la 2ª no re-dispara el trigger, y deja el recálculo del script como palabra final) |
