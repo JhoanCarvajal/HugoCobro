@@ -47,7 +47,9 @@
     "typecheck": "tsc --noEmit",
     "build:apk": "set -a && . ./.env && set +a && eas build --local --profile preview --platform android --output ./builds/hugocobro-preview.apk",
     "install:apk": "\"${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb\" -d install -r ./builds/hugocobro-preview.apk",
-    "build:install": "npm run build:apk && npm run install:apk"
+    "build:install": "npm run build:apk && npm run install:apk",
+    "import:prestamos": "node scripts/importar-prestamos.mjs",
+    "test:import": "node --test scripts/importar-prestamos/*.test.mjs"
   },
   "private": true
 }
