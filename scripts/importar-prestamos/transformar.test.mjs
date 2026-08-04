@@ -5,6 +5,8 @@ import { CLIENTES } from './dataset.mjs';
 import {
   calcularCredito, intervaloDias, agregarDias, fechaFinEstimada, fechaISOaMs,
   TIPO_COBRO, NUM_CUOTAS,
+  partirNombre, documentoFicticio, telefonoFicticio,
+  mapearCliente, mapearCredito, construirMovimientos,
 } from './transformar.mjs';
 
 test('dataset tiene 14 entradas con IDs únicos', () => {
@@ -61,4 +63,85 @@ test('fechaFinEstimada SEMANAL x4 = inicio + 21 días', () => {
 
 test('fechaISOaMs es determinística y coincide con mediodía Bogotá', () => {
   assert.equal(fechaISOaMs('2026-07-20'), Date.parse('2026-07-20T12:00:00-05:00'));
+});
+
+const CTX = { rutaId: 'ruta1', uid: 'uid1' };
+const buscar = (cli) => CLIENTES.find((c) => c.cli === cli);
+
+test('partirNombre: dos palabras → nombre/apellido', () => {
+  assert.deepEqual(partirNombre('Alejandro Rodas'), { nombre: 'Alejandro', apellido: 'Rodas' });
+});
+test('partirNombre: una palabra → apellido vacío', () => {
+  assert.deepEqual(partirNombre('Impacta'), { nombre: 'Impacta', apellido: '' });
+});
+test('partirNombre: tres palabras → todo va a nombre', () => {
+  assert.deepEqual(partirNombre('Tío de Nelson'), { nombre: 'Tío de Nelson', apellido: '' });
+});
+
+test('documento y teléfono ficticios son determinísticos', () => {
+  assert.equal(documentoFicticio('02'), '990000002');
+  assert.equal(telefonoFicticio('02'), '3000000002');
+});
+
+test('mapearCliente: activo → creditosActivos 1, id determinístico', () => {
+  const c = mapearCliente(buscar('004'), CTX);
+  assert.equal(c.id, 'imp-CLI-004');
+  assert.equal(c.nombre, 'Nelson');
+  assert.equal(c.apellido, '');
+  assert.equal(c.rutaId, 'ruta1');
+  assert.equal(c.creditosActivos, 1);
+  assert.equal(c.activo, true);
+  assert.equal(c.telefono2, null);
+  assert.equal(c.creadoPor, 'uid1');
+  assert.match(c.observacion, /CLI-004/);
+});
+
+test('mapearCliente: pagado → creditosActivos 0', () => {
+  assert.equal(mapearCliente(buscar('001'), CTX).creditosActivos, 0);
+});
+
+test('mapearCredito: activo → saldoPendiente = totalAPagar, estado ACTIVO', () => {
+  const cr = mapearCredito(buscar('004'), CTX);
+  assert.equal(cr.id, 'imp-CLI-004-c1');
+  assert.equal(cr.clienteId, 'imp-CLI-004');
+  assert.equal(cr.nombreCliente, 'Nelson');
+  assert.equal(cr.montoPrestado, 3700000);
+  assert.equal(cr.totalAPagar, 4440000);
+  assert.equal(cr.valorCuota, 1110000);
+  assert.equal(cr.tipoCobro, 'SEMANAL');
+  assert.equal(cr.numCuotas, 4);
+  assert.equal(cr.estado, 'ACTIVO');
+  assert.equal(cr.totalAbonado, 0);
+  assert.equal(cr.saldoPendiente, 4440000);
+  assert.equal(cr.refinanciaDeId, null);
+});
+
+test('mapearCredito: pagado → totalAbonado = totalAPagar, saldo 0, estado PAGADO', () => {
+  const cr = mapearCredito(buscar('001'), CTX);
+  assert.equal(cr.estado, 'PAGADO');
+  assert.equal(cr.totalAPagar, 120000);
+  assert.equal(cr.totalAbonado, 120000);
+  assert.equal(cr.saldoPendiente, 0);
+});
+
+test('construirMovimientos: activo → solo DESEMBOLSO', () => {
+  const ms = construirMovimientos(buscar('004'), CTX);
+  assert.equal(ms.length, 1);
+  assert.equal(ms[0].id, 'imp-CLI-004-desembolso');
+  assert.equal(ms[0].tipo, 'DESEMBOLSO');
+  assert.equal(ms[0].monto, 3700000);
+  assert.equal(ms[0].afectaCaja, true);
+  assert.equal(ms[0].estado, 'VIGENTE');
+  assert.equal(ms[0].fechaDia, '2026-06-21');
+  assert.equal(ms[0].creditoId, 'imp-CLI-004-c1');
+  assert.equal(typeof ms[0].fechaMs, 'number');
+});
+
+test('construirMovimientos: pagado → DESEMBOLSO + ABONO por totalAPagar', () => {
+  const ms = construirMovimientos(buscar('001'), CTX);
+  assert.equal(ms.length, 2);
+  const abono = ms.find((m) => m.tipo === 'ABONO');
+  assert.equal(abono.id, 'imp-CLI-001-abono');
+  assert.equal(abono.monto, 120000);
+  assert.equal(abono.fechaDia, '2026-07-21');
 });

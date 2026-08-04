@@ -31,3 +31,102 @@ export function fechaISOaMs(fechaISO) {
   // Mediodía en America/Bogotá (UTC-5, sin horario de verano) para evitar bordes de medianoche.
   return Date.parse(`${fechaISO}T12:00:00-05:00`);
 }
+
+export function partirNombre(canonico) {
+  const partes = canonico.trim().split(/\s+/);
+  if (partes.length === 2) return { nombre: partes[0], apellido: partes[1] };
+  return { nombre: canonico.trim(), apellido: '' };
+}
+
+export function documentoFicticio(nn) {
+  return `9900000${nn}`;
+}
+
+export function telefonoFicticio(nn) {
+  return `30000000${nn}`;
+}
+
+export function mapearCliente(e, ctx) {
+  const { nombre, apellido } = partirNombre(e.nombreCanonico);
+  return {
+    id: `imp-CLI-${e.cli}`,
+    rutaId: ctx.rutaId,
+    nombre,
+    apellido,
+    documento: documentoFicticio(e.cli),
+    direccionCasa: 'N/D (importado)',
+    direccionNegocio: '',
+    telefono: telefonoFicticio(e.cli),
+    telefono2: null,
+    observacion: `Importado de prestamos.md · CLI-${e.cli} · alias: ${e.alias || '—'} · tasa original: ${e.tasaOriginal}`,
+    activo: true,
+    creditosActivos: e.estado === 'PAGADO' ? 0 : 1,
+    creadoEn: fechaISOaMs(e.fechaInicio),
+    creadoPor: ctx.uid,
+  };
+}
+
+export function mapearCredito(e, ctx) {
+  const { totalAPagar, valorCuota } = calcularCredito(e.montoPrestado, e.interesPct, NUM_CUOTAS);
+  const { nombre, apellido } = partirNombre(e.nombreCanonico);
+  const pagado = e.estado === 'PAGADO';
+  return {
+    id: `imp-CLI-${e.cli}-c1`,
+    rutaId: ctx.rutaId,
+    clienteId: `imp-CLI-${e.cli}`,
+    nombreCliente: `${nombre} ${apellido}`.trim(),
+    montoPrestado: e.montoPrestado,
+    interesPct: e.interesPct,
+    totalAPagar,
+    numCuotas: NUM_CUOTAS,
+    valorCuota,
+    tipoCobro: TIPO_COBRO,
+    fechaInicio: e.fechaInicio,
+    fechaFinEstimada: fechaFinEstimada(e.fechaInicio, TIPO_COBRO, NUM_CUOTAS),
+    observacion: `Importado de prestamos.md · CLI-${e.cli}`,
+    estado: pagado ? 'PAGADO' : 'ACTIVO',
+    totalAbonado: pagado ? totalAPagar : 0,
+    saldoPendiente: pagado ? 0 : totalAPagar,
+    refinanciaDeId: null,
+    saldoTransferido: null,
+    dineroAdicional: null,
+    refinanciadoPorId: null,
+    creadoEn: fechaISOaMs(e.fechaInicio),
+    creadoPor: ctx.uid,
+  };
+}
+
+function movimientoBase(e, ctx, tipo, monto, fechaDia, descripcion, sufijo) {
+  const fechaMs = fechaISOaMs(fechaDia);
+  return {
+    id: `imp-CLI-${e.cli}-${sufijo}`,
+    tipo,
+    rutaId: ctx.rutaId,
+    monto,
+    afectaCaja: true,
+    fechaMs,
+    fechaDia,
+    descripcion,
+    creditoId: `imp-CLI-${e.cli}-c1`,
+    clienteId: `imp-CLI-${e.cli}`,
+    creditoNuevoId: null,
+    registradoPor: ctx.uid,
+    estado: 'VIGENTE',
+    anulaMovimientoId: null,
+    motivoAnulacion: null,
+    capturadoEn: fechaMs,
+  };
+}
+
+export function construirMovimientos(e, ctx) {
+  const movs = [
+    movimientoBase(e, ctx, 'DESEMBOLSO', e.montoPrestado, e.fechaInicio, 'Desembolso (importado)', 'desembolso'),
+  ];
+  if (e.estado === 'PAGADO') {
+    const { totalAPagar } = calcularCredito(e.montoPrestado, e.interesPct, NUM_CUOTAS);
+    movs.push(
+      movimientoBase(e, ctx, 'ABONO', totalAPagar, e.fechaCancelacion, 'Cancelación (importado)', 'abono'),
+    );
+  }
+  return movs;
+}
