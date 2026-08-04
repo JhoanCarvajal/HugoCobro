@@ -102,7 +102,7 @@ test('dataset: 11 activos y 3 pagados', () => {
 
 - [ ] **Step 3: Correr el test (debe pasar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: PASS (3 tests). Si falla, corregir el dataset hasta que pase.
 
 - [ ] **Step 4: Añadir scripts npm**
@@ -110,7 +110,7 @@ Expected: PASS (3 tests). Si falla, corregir el dataset hasta que pase.
 En `package.json`, dentro de `"scripts"`, añadir:
 ```json
     "import:prestamos": "node scripts/importar-prestamos.mjs",
-    "test:import": "node --test scripts/importar-prestamos/"
+    "test:import": "node --test scripts/importar-prestamos/*.test.mjs"
 ```
 
 - [ ] **Step 5: Commit**
@@ -182,7 +182,7 @@ test('fechaISOaMs es determinística y coincide con mediodía Bogotá', () => {
 
 - [ ] **Step 2: Correr los tests (deben fallar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: FAIL — `Cannot find module './transformar.mjs'` / exports indefinidos.
 
 - [ ] **Step 3: Implementar las utilidades**
@@ -225,7 +225,7 @@ export function fechaISOaMs(fechaISO) {
 
 - [ ] **Step 4: Correr los tests (deben pasar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: PASS (dataset + utilidades).
 
 - [ ] **Step 5: Commit**
@@ -345,7 +345,7 @@ test('construirMovimientos: pagado → DESEMBOLSO + ABONO por totalAPagar', () =
 
 - [ ] **Step 2: Correr los tests (deben fallar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: FAIL — exports `partirNombre`, `mapearCliente`, etc. indefinidos.
 
 - [ ] **Step 3: Implementar los mapeos**
@@ -454,7 +454,7 @@ export function construirMovimientos(e, ctx) {
 
 - [ ] **Step 4: Correr los tests (deben pasar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -527,7 +527,7 @@ test('calcularAgregados: saldoInicioDia = saldoFinDia - neto (fórmula derivados
 
 - [ ] **Step 2: Correr los tests (deben fallar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: FAIL — `calcularAgregados` indefinido.
 
 - [ ] **Step 3: Implementar agregados**
@@ -586,7 +586,7 @@ export function calcularAgregados(movimientos, rutaId) {
 
 - [ ] **Step 4: Correr los tests (deben pasar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -636,7 +636,7 @@ test('construirPlan: cada crédito activo referencia un cliente existente', () =
 
 - [ ] **Step 2: Correr los tests (deben fallar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: FAIL — `construirPlan` / `resumenNumeros` indefinidos.
 
 - [ ] **Step 3: Implementar el ensamblado**
@@ -668,7 +668,7 @@ export function resumenNumeros(plan) {
 
 - [ ] **Step 4: Correr los tests (deben pasar)**
 
-Run: `node --test scripts/importar-prestamos/`
+Run: `node --test scripts/importar-prestamos/*.test.mjs`
 Expected: PASS. Si `porCobrar` o `saldoActual` no coinciden, revisar el dataset (Task 1) — son la fuente de verdad de los números.
 
 - [ ] **Step 5: Commit**
@@ -745,7 +745,7 @@ Expected: imprime una tabla con `clientes: 14, creditosActivos: 11, creditosPaga
 
 - [ ] **Step 3: Inspeccionar el JSON generado**
 
-Run: `node --test scripts/importar-prestamos/` (confirma que las funciones siguen verdes) y abrir `import-preview.json` para revisar visualmente 2-3 clientes/créditos/movimientos.
+Run: `node --test scripts/importar-prestamos/*.test.mjs` (confirma que las funciones siguen verdes) y abrir `import-preview.json` para revisar visualmente 2-3 clientes/créditos/movimientos.
 Expected: estructura coherente; los movimientos traen `fechaMs` y `fechaDia` (aún sin `fecha` Timestamp — se añade en commit).
 
 - [ ] **Step 4: Ignorar el preview en git**
