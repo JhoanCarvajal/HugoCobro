@@ -179,3 +179,25 @@ export function calcularAgregados(movimientos, rutaId) {
   }
   return { saldoActual: saldo, resumenes };
 }
+
+export function construirPlan(clientes, ctx) {
+  const docsClientes = clientes.map((e) => mapearCliente(e, ctx));
+  const docsCreditos = clientes.map((e) => mapearCredito(e, ctx));
+  const movimientos = clientes.flatMap((e) => construirMovimientos(e, ctx));
+  const { saldoActual, resumenes } = calcularAgregados(movimientos, ctx.rutaId);
+  return { clientes: docsClientes, creditos: docsCreditos, movimientos, resumenes, saldoActual };
+}
+
+export function resumenNumeros(plan) {
+  const activos = plan.creditos.filter((c) => c.estado === 'ACTIVO');
+  const pagados = plan.creditos.filter((c) => c.estado === 'PAGADO');
+  return {
+    clientes: plan.clientes.length,
+    creditosActivos: activos.length,
+    creditosPagados: pagados.length,
+    movimientos: plan.movimientos.length,
+    resumenesDiarios: plan.resumenes.length,
+    porCobrar: activos.reduce((s, c) => s + c.saldoPendiente, 0),
+    saldoActual: plan.saldoActual,
+  };
+}

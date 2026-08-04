@@ -186,3 +186,22 @@ test('calcularAgregados: saldoInicioDia = saldoFinDia - neto (fórmula derivados
   const neto = r.cobrado + r.ingresado + r.invertido - r.gastado - r.retirado - r.prestado;
   assert.equal(r.saldoInicioDia, r.saldoFinDia - neto);
 });
+
+import { construirPlan, resumenNumeros } from './transformar.mjs';
+
+test('construirPlan sobre el dataset real produce los totales esperados', () => {
+  const plan = construirPlan(CLIENTES, { rutaId: 'ruta1', uid: 'uid1' });
+  const n = resumenNumeros(plan);
+  assert.equal(n.clientes, 14);
+  assert.equal(n.creditosActivos, 11);
+  assert.equal(n.creditosPagados, 3);
+  assert.equal(n.movimientos, 17); // 14 desembolsos + 3 abonos
+  assert.equal(n.porCobrar, 10703800);
+  assert.equal(n.saldoActual, -9642000);
+});
+
+test('construirPlan: cada crédito activo referencia un cliente existente', () => {
+  const plan = construirPlan(CLIENTES, { rutaId: 'ruta1', uid: 'uid1' });
+  const idsClientes = new Set(plan.clientes.map((c) => c.id));
+  for (const cr of plan.creditos) assert.ok(idsClientes.has(cr.clienteId));
+});
